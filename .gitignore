@@ -1,0 +1,59 @@
+# Recordings, datasets, replays, trained weights and training runs stay on the
+# machine (17 GB+). Small calibration logs are the exception.
+data/*
+!data/calibration/
+runs/
+weights/
+models/
+*.pt
+*.onnx
+!perception/assets/box_yolo26n_seg.pt
+*.mp4
+*.whl
+*.3mf
+
+# Third-party code: clone it. Only our
+# FoundationPose runners, which live inside its folder, are tracked.
+third_party/*
+!third_party/FoundationPose/
+third_party/FoundationPose/*
+!third_party/FoundationPose/fp_realsense_*.py
+!third_party/FoundationPose/live_fp_client.py
+assets/_unitree_ros/
+assets/liner-fixture/
+assets/Tibial_base_plate/
+perception/assets.zip
+
+# Other projects that share this folder (not visual servoing)
+deploy_liner_G2/
+dome_orientation-main/
+research_notes/
+reports/
+docs/liner_orientation_render_spec.md
+scripts/build_dataset_1022.py
+scripts/build_orientation_dataset.py
+scripts/build_yolo_updown.py
+scripts/dome_live.py
+scripts/ensemble_1022.py
+scripts/eval_updown.py
+scripts/exp_bg_randomize.py
+scripts/liner_boxes.py
+scripts/nested_1022.py
+scripts/review_crops.py
+scripts/run_dome_orientation.py
+scripts/train_1022.py
+scripts/train_orientation.py
+
+# Assistant notes, caches
+GEMINI.md
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# A copy of teleop/make_g1_dex1_urdf.py (that one is imported)
+/make_g1_dex1_urdf.py
+
+# Docs stay out of the repo
+*.md
+*.pdf
+docs/

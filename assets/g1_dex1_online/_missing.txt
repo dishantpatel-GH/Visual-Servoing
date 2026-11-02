@@ -1,0 +1,1 @@
+waist_yaw_link_rev_1_0.STL

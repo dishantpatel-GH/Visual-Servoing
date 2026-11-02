@@ -1,0 +1,64 @@
+{
+  "object": "block_red",
+  "camera": "wrist_cam_right",
+  "frame": "opencv_optical",
+  "T_cam_obj_desired": [
+    [
+      0.7802781778738103,
+      0.4504741877761823,
+      -0.4338651533383571,
+      8.462360794972423e-05
+    ],
+    [
+      0.09864493567595897,
+      -0.7736619626887243,
+      -0.6258724663652473,
+      8.115991124468813e-05
+    ],
+    [
+      -0.6176043570113583,
+      0.4455560274937602,
+      -0.6481085438138948,
+      0.12953114026721546
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "q_arm_at_grasp": [
+    -0.540072584571265,
+    -0.6520226109101803,
+    0.5747543348104638,
+    0.6143364846163979,
+    0.44702248142425616,
+    0.6680397082462582,
+    0.4803413317503283
+  ],
+  "preshape": {
+    "right_hand_thumb_0_joint": 0.6283,
+    "right_hand_thumb_1_joint": 0.4346,
+    "right_hand_thumb_2_joint": -1.0472,
+    "right_hand_index_0_joint": 0.9425,
+    "right_hand_index_1_joint": 1.0472,
+    "right_hand_middle_0_joint": 0.9425,
+    "right_hand_middle_1_joint": 1.0472
+  },
+  "closed": {
+    "right_hand_thumb_0_joint": 0.754,
+    "right_hand_thumb_1_joint": 0.5215,
+    "right_hand_thumb_2_joint": -1.2566,
+    "right_hand_index_0_joint": 1.131,
+    "right_hand_index_1_joint": 1.2566,
+    "right_hand_middle_0_joint": 1.131,
+    "right_hand_middle_1_joint": 1.2566
+  },
+  "symmetry": "cube24",
+  "approach": {
+    "elev": 60.0,
+    "azim": 30.0,
+    "flip": 1
+  }
+}
