@@ -55,5 +55,6 @@ __pycache__/
 
 # Docs stay out of the repo
 *.md
+!README.md
 *.pdf
 docs/
