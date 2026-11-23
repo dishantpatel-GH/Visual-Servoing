@@ -101,7 +101,7 @@ def reference_frame(up_cam, right_cam=(1.0, 0.0, 0.0)):
       +X (red)   to the camera's right
       +Y (green) completes the right-handed frame, pointing away from the camera
 
-    Verified to reproduce data/teach/pregrasp_goal.json to 0.13 deg, so the
+    Verified to reproduce data/teach/pregrasp_goal_cube.json to 0.13 deg, so the
     taught goal stays valid under this convention.
     """
     z = np.asarray(up_cam, float)
@@ -1154,7 +1154,7 @@ def selftest():
     # The taught pre-grasp pose must remain registerable. At 9.4 cm the cube runs
     # off the bottom of the frame, which a border rejection turns into "the cube
     # is not identified" exactly where the grasp happens.
-    goal = os.path.join(ROOT, "data", "teach", "pregrasp_goal.json")
+    goal = os.path.join(ROOT, "data", "teach", "pregrasp_goal_cube.json")
     if os.path.exists(goal):
         import json as _json
         T_goal = np.array(_json.load(open(goal))["T_cam_obj_star"])

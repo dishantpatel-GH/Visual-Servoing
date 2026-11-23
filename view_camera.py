@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-import json
+import sys
 from pathlib import Path
 import numpy as np
 import yourdfpy
 import trimesh
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from teleop import goals
+
 URDF_PATH = "assets/g1_dex1_online/g1_29dof_mode_15_with_dex1_1.urdf"
-GOAL_FILE = Path("data/teach/pregrasp_goal.json")
+OBJECT = "cube"          # this viewer draws a 49 mm cube, so it is cube-specific
 OFFSET_X = 0.1035  # TCP offset from URDF base link
 
 # Result from solve_hand_eye.py
@@ -33,12 +36,7 @@ def main():
     T_cam = T_tcp @ T_tcp_cam
 
     # 4. Load the real measured object pose from the teach file
-    if not GOAL_FILE.exists():
-        raise SystemExit(f"Missing {GOAL_FILE}. Run teach_pregrasp.py first.")
-
-    with open(GOAL_FILE, "r") as f:
-        data = json.load(f)
-    T_cam_obj_star = np.array(data["T_cam_obj_star"])
+    T_cam_obj_star = goals.load_goal(OBJECT)
 
     # 5. Transform object from camera frame into the URDF world frame
     T_obj_world = T_cam @ T_cam_obj_star

@@ -35,15 +35,18 @@ reach.
    ```bash
    docker exec -it foundationpose_vs python fp_realsense_direct.py
    ```
-2. **Teach the goal (once).** Put the gripper at the pre-grasp pose next to
-   the cube, then run this and press `r`:
+2. **Teach the goal (once per object).** Put the gripper at the pre-grasp pose
+   next to the cube, then run this and press `r`:
    ```bash
-   python teach_pregrasp.py
+   python teach_pregrasp.py cube
    ```
-   The goal is saved to `data/teach/pregrasp_goal.json`.
-3. **Run the servo:**
+   The goal is saved to `data/teach/pregrasp_goal_cube.json`. Each object gets
+   its own file, named after it, so teaching one never overwrites another —
+   `python teleop/goals.py` lists the objects and which ones are taught.
+3. **Run the servo** — one runner per object, each pinned to that object's goal:
    ```bash
-   python teleop/combined_vs_teleop.py --debug --hold
+   python teleop/combined_vs_teleop.py --debug --hold      # cube
+   python teleop/tibial_base_plate_VS.py --debug --hold    # tibial base plate
    ```
    Keep keyboard focus on the terminal. Teleop is live at start:
    - `w/s a/d q/e` move the gripper; `z/x i/k j/l` rotate it.
