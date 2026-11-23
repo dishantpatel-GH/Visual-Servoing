@@ -5,6 +5,7 @@ Evaluates 30 FPS feasibility, transport latency, and IK solve stability
 without commanding the physical robot motors.
 """
 
+import sys
 import time
 import zmq
 import numpy as np
@@ -12,10 +13,13 @@ from scipy.spatial.transform import Rotation as R
 from collections import deque
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from keyboard_teleop import TeleopCore
 from teleop.config_vs import T_TCP_CAM, get_pbvs_gain, adjoint_se3
+from teleop import goals
 
-GOAL_FILE = Path("data/teach/pregrasp_goal.json")
+OBJECT = "cube"
+GOAL_FILE = goals.goal_path(OBJECT)
 
 def compute_pbvs_twist(T_cam_obj, T_cam_obj_star):
     T_star_inv = np.linalg.inv(T_cam_obj_star)

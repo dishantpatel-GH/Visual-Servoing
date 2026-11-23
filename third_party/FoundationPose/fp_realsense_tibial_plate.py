@@ -21,6 +21,17 @@ ZMQ payload schema and the Recorder. What it knows about the plate:
                T_cam_obj is published in exactly that frame. No rotation maps
                the plate onto itself, so there is no symmetry to declare and
                nothing to canonicalise: `snapped` is always False.
+    the stem   T_cam_stem_tip is published too: the tip of the stem, the part
+               that goes into the fixture's hole (stem_tip_frame, from the
+               mesh). Origin the centre of the stem's flat bottom face, 39.0
+               mm below the rim top; +Z up along the stem's axis, which leans
+               3.000 deg from the tray's Z (top towards +Y); +X across the
+               fins. The fixture runner (fp_realsense_tibial_fixture.py)
+               publishes its hole in the same axes, and seated the tip lies on
+               the hole's axis 17.00 mm down it: bring T_cam_stem_tip onto
+               that hole pose, then move 17.0 mm along -Z. It is the tracked
+               plate pose carried 39 mm down by the CAD, so a 1 deg error in
+               the plate's tilt moves the tip ~0.7 mm.
 
 Detection: why not colour
 -------------------------
@@ -56,6 +67,36 @@ Without the size gate some of those are not the plate -- of 24 sampled, a
 wedge of table between the bars, the white mouse and a hand-held phone, plus
 a few small fragments of the floor -- and those are what the size gate and
 the registration check are for.
+
+In a bright or cluttered room: --yolo
+-------------------------------------
+On the 2026-11-03 recordings (data/recordings/d405_20261103_*: a brighter
+room, a green mat, the plate on a black block, white foam, grey cloth and a
+beige dome around it) detect_plate fails: the foam, the cloth and the dome
+are as light and grey as the plate, and the strong light cuts the plate's
+floor into pieces along its machining rings. Of the 531 SAM2-labelled frames
+of 154201 it picked the plate in 51%, something else in 37%, nothing in 11%.
+Rules on depth (a flat surface, plate-sized in mm, bounded by its block) still
+picked cloth or foam in 12-15% of frames.
+
+--yolo finds the plate with a YOLO26n segmentation model instead
+(perception/train_plate_yolo.py, trained on SAM2 masks of those recordings;
+perception/assets/plate_yolo26n_seg.pt). Its mask -- the whole tray -- goes
+through the same size gate, then the same registration and checks. Trained
+on 150723 alone and tested on 154201: the plate found in all 531 labelled
+frames, mask IoU median 0.93 (p5 0.86), never in the wrong place; 1 false
+alarm in 165 images with the plate cut out; found in all 1325 frames through
+--replay, the fast-motion ones SAM2 could not label included (checked by eye).
+~10-13 ms a frame. Needs ultralytics 8.4+ (in the container:
+PYTHONPATH=/tmp/ul84).
+
+Registration from its mask (scripts/check_plate_registration.py, 36 labelled
+frames of 154201): accepted at the first attempt in 23, every one on the
+plate. The 13 refused were on the plate too, above all within ~15 cm (1 of
+the 8 frames at 9-11 cm accepted): the rim check (rim 33-43% on image edges,
+--min-outline 0.50) and the metal gate (the plate only ~48% metal there,
+--min-green was 0.50, now 0.30). A refused place is retried at once rather
+than skipped for --reject-memory s.
 
 Registration check
 ------------------
@@ -127,6 +168,7 @@ where the geometry rules them out (the ring-relief gate, see build_parser).
 Record a run with --record-raw, then replay it:
 
     python fp_realsense_tibial_plate.py                       # live
+    PYTHONPATH=/tmp/ul84 python fp_realsense_tibial_plate.py --yolo   # live, YOLO finds it
     python fp_realsense_tibial_plate.py --record-raw          # also keep colour + depth
     python fp_realsense_tibial_plate.py --replay data/recordings/vs_XXXX   # no GPU
     python fp_realsense_tibial_plate.py --selftest            # no camera or GPU
@@ -156,6 +198,7 @@ from fp_realsense_screw import hull_shape, describe
 from fp_realsense_liner_fixture import apply_pose
 
 DEFAULT_MESH = f"{ROOT}/perception/assets/tibial_plate_6.ply"
+DEFAULT_YOLO = f"{ROOT}/perception/assets/plate_yolo26n_seg.pt"   # perception/train_plate_yolo.py
 
 # Heights in the CAD frame (metres), asserted by make_tibial_plate_assets.py.
 Z_RIM, Z_FLOOR, Z_UNDER = 0.0, -0.0037, -0.0065
@@ -282,12 +325,79 @@ class PlateGeometry:
         tray = V[V[:, 2] >= Z_UNDER - 1e-4]
         self.hull = hull_shape(tray, hull_planes)
         self.extents = np.asarray(mesh.extents, float)
+        self.T_stem, self.stem = stem_tip_frame(mesh)
 
     def describe(self):
+        o = self.T_stem[:3, 3] * 1000
         return (f"rim: {len(self.rim_loops)} edge loops, {len(self.rim_pts)} check points "
                 f"({int(self.notch.sum())} on the notch); top outline "
                 f"{self.outline_area * 1e6:.0f} mm^2; tray hull "
-                f"{np.round(self.hull.extents * 1000, 1)} mm")
+                f"{np.round(self.hull.extents * 1000, 1)} mm; stem tip at ({o[0]:.1f}, "
+                f"{o[1]:.1f}, {o[2]:.1f}) mm, stem r {self.stem['radius'] * 1000:.2f} mm "
+                f"leaning {self.stem['lean_deg']:.2f} deg")
+
+
+def stem_tip_frame(mesh):
+    """
+    The tip of the plate's stem as a frame in the CAD frame (4x4, metres) --
+    published as T_cam_stem_tip, the thing to put into the fixture's hole:
+      origin  the centre of the stem's flat bottom face, on the stem's axis
+      +Z      along the stem's axis, up into the plate. The stem is not square
+              to the tray: its axis leans 3.000 deg, the top towards +Y
+      +X      the CAD's X, across the fins; +Y = Z x X, away from the notch
+    The same axes as the fixture runner's hole frame (its hole is the same
+    3-deg cylinder, 8.0 mm to this 7.5): seated, the tip lies on the hole's
+    axis, 17.00 mm down it, with the axes equal
+    (perception/make_tibial_fixture_assets.py checks this).
+
+    The axis is a cylinder fitted to the mesh's vertices on the round back of
+    the stem (16-34 mm below the rim, y > 6.5 mm: clear of the tray's fillet,
+    the fins and the rounded tip): r 7.500 mm, leaning 3.000 deg, every vertex
+    on it to under a micron. The bottom face is the down-facing faces square to
+    it. Returns (T, info: radius, lean_deg, fit_mm, face_deg, length).
+    """
+    V = np.asarray(mesh.vertices, float)
+    p0, axis, r, worst = fit_cylinder(V[(V[:, 2] < -0.016) & (V[:, 2] > -0.034) & (V[:, 1] > 0.0065)],
+                                      0.0075)
+    n, c, a = mesh.face_normals, mesh.triangles_center, mesh.area_faces
+    bot = (n @ -axis > 0.995) & (c[:, 2] < -0.035)
+    if bot.sum() < 10:
+        raise ValueError("no flat stem bottom found: is this the tibial plate mesh?")
+    nb = (n[bot] * a[bot, None]).sum(0)
+    nb /= np.linalg.norm(nb)
+    cb = (c[bot] * a[bot, None]).sum(0) / a[bot].sum()
+    tip = p0 + axis * (nb @ (cb - p0)) / (nb @ axis)               # the axis meets the face
+    x = np.array([1.0, 0.0, 0.0]) - axis[0] * axis
+    x /= np.linalg.norm(x)
+    T = make_T(np.column_stack([x, np.cross(axis, x), axis]), tip)
+    return T, dict(radius=r, lean_deg=float(np.degrees(np.arccos(axis[2]))), fit_mm=worst * 1000,
+                   face_deg=float(np.degrees(np.arccos(np.clip(-nb @ axis, -1, 1)))),
+                   length=float((Z_UNDER - tip[2]) / axis[2]))     # tip to the tray's underside
+
+
+def fit_cylinder(P, r0):
+    """
+    A cylinder through points P (N, 3) whose axis is near the Z axis: least
+    squares on each point's distance to the axis minus the radius. Returns
+    (a point on the axis at z = 0, unit axis pointing +Z, radius, worst
+    |residual|). Also used by perception/make_tibial_fixture_assets.py for the
+    fixture's hole, so the stem and the hole are measured the same way.
+    """
+    from scipy.optimize import least_squares
+    P = np.asarray(P, float)
+    c = P.mean(0)
+
+    def axis_of(p):
+        u = np.array([p[1], p[3], 1.0])
+        return np.array([p[0], p[2], 0.0]), u / np.linalg.norm(u)
+
+    def res(p):
+        p0, u = axis_of(p)
+        return np.linalg.norm(np.cross(P - p0, u), axis=1) - p[4]
+
+    sol = least_squares(res, [c[0], 0.0, c[1] - 0.64 * r0, 0.0, r0])   # P: the back half
+    p0, u = axis_of(sol.x)
+    return p0, u, float(sol.x[4]), float(np.abs(sol.fun).max())
 
 
 def project(K, T, P):
@@ -427,6 +537,76 @@ def detect_plate(rgb, depth_m, K, geom, cfg, avoid=()):
                     continue
             # The cut ate up to `dil` px off the blob; give them back.
             return cv2.dilate(mask, disk(dil + 1)), dict(info, reason="ok")
+    return None, best
+
+
+class PlateYolo:
+    """
+    The plate's YOLO segmentation model (perception/train_plate_yolo.py, --yolo):
+    called on a BGR frame, [(mask uint8 0/255, confidence)], most confident
+    first. Needs ultralytics; nothing else here does.
+    """
+
+    def __init__(self, path, conf=0.5, imgsz=640):
+        import ultralytics
+        if tuple(int(v) for v in ultralytics.__version__.split(".")[:2]) < (8, 4):
+            raise SystemExit(
+                f"--yolo needs ultralytics 8.4 or newer (the model is YOLO26); this Python has "
+                f"{ultralytics.__version__} ({os.path.dirname(ultralytics.__file__)}). In the "
+                f"FoundationPose container run:  PYTHONPATH=/tmp/ul84 python "
+                f"fp_realsense_tibial_plate.py --yolo")
+        from ultralytics import YOLO
+        self.model, self.conf, self.imgsz = YOLO(path), conf, imgsz
+
+    def __call__(self, bgr):
+        r = self.model.predict(bgr, imgsz=self.imgsz, conf=self.conf, verbose=False)[0]
+        if r.masks is None or not len(r.boxes):
+            return []
+        out = []
+        for k in np.argsort(-r.boxes.conf.cpu().numpy()):
+            m = np.zeros(bgr.shape[:2], np.uint8)
+            cv2.fillPoly(m, [np.round(r.masks.xy[k]).astype(np.int32)], 255)
+            out.append((m, float(r.boxes.conf[k])))
+        return out
+
+
+def detect_plate_yolo(bgr, depth_m, K, geom, cfg, yolo, avoid=()):
+    """
+    detect_plate with the YOLO model finding the plate: the same (mask, info).
+    The mask is the model's -- the whole tray, where detect_plate's is usually
+    the floor inside the rim -- then the same size gate on the depth. A place
+    registration rejected lately (`avoid`) goes after the other instances, not
+    out: the model's plate is nearly always the plate, and a registration
+    rejected there is worth trying again (on the 2026-11-03 recording a third
+    of first attempts were right poses refused by the rim check), where the
+    colour detector moved on to its next candidate.
+    """
+    f = 0.5 * (K[0, 0] + K[1, 1])
+    blank = dict(reason="YOLO: no plate", area=0, level=-1, z=0.0, depth_px=0, area_ratio=0.0,
+                 solidity=0.0, aspect=0.0, notch=0.0, size_checked=depth_m is not None, conf=0.0)
+    best = blank
+
+    def rejected_here(mask):
+        ys, xs = np.nonzero(mask)
+        return any((xs.mean() - au) ** 2 + (ys.mean() - av) ** 2 < ar ** 2 for au, av, ar in avoid)
+    found = sorted(yolo(bgr), key=lambda mc: rejected_here(mc[0]))   # stable: by confidence within
+    for mask, conf in found:
+        ys, xs = np.nonzero(mask)
+        info = dict(blank, area=int(len(xs)), conf=conf, **shape_descriptors(mask))
+        if depth_m is not None:
+            d = depth_m[mask > 0]
+            good = d[(d > cfg.z_min) & (d < cfg.z_max)]
+            info["depth_px"] = int(good.size)
+            if good.size < cfg.min_depth_px:
+                best = dict(info, reason=f"YOLO plate ({conf:.2f}) has no depth ({good.size} px)")
+                continue
+            z = float(np.median(good))
+            info.update(z=z, area_ratio=len(xs) / (geom.outline_area * (f / z) ** 2))
+            if not cfg.area_lo <= info["area_ratio"] <= cfg.area_hi:
+                best = dict(info, reason=f"YOLO plate ({conf:.2f}) the wrong size for "
+                                         f"{z * 100:.0f} cm ({info['area_ratio']:.2f}x)")
+                continue
+        return mask, dict(info, reason=f"ok (YOLO {conf:.2f})")
     return None, best
 
 
@@ -871,6 +1051,22 @@ def draw_rim(img, K, T, geom, colour):
         cv2.polylines(img, [np.round(uv).astype(np.int32)], True, colour, 2, cv2.LINE_AA)
 
 
+def draw_stem(img, K, T_cam_stem, geom):
+    """T_cam_stem_tip: the stem's axis up to the tray (yellow), its radius at the
+    tip, and the tip's X/Y/Z axes."""
+    a = np.linspace(0, 2 * np.pi, 48, endpoint=False)
+    r = geom.stem["radius"]
+    P = np.column_stack([r * np.cos(a), r * np.sin(a), np.zeros_like(a)])
+    uv, z = project(K, T_cam_stem, np.vstack([P, [[0, 0, 0], [0, 0, geom.stem["length"]]]]))
+    if np.any(z <= 0.01):
+        return
+    uv = np.round(uv).astype(np.int32)
+    cv2.polylines(img, [uv[:-2]], True, (0, 255, 255), 1, cv2.LINE_AA)
+    cv2.line(img, tuple(uv[-2]), tuple(uv[-1]), (0, 255, 255), 2, cv2.LINE_AA)
+    draw_projected_axes(img, K, T_cam_stem, 0.02)
+    cv2.circle(img, tuple(uv[-2]), 3, (0, 255, 255), -1, cv2.LINE_AA)
+
+
 # ==============================================================================
 # CLI
 # ==============================================================================
@@ -895,8 +1091,11 @@ def build_parser():
         # does not put the rim on the rim (at most 23% of it, measured).
         min_relief=-np.inf,
         # Over 281 frames the plate silhouette measured 79-96% metal (median
-        # 96%); the black fixture is ~0%.
-        min_green=0.50,
+        # 96%); the black fixture is ~0%. In the bright 2026-11-03 room within
+        # 12 cm only ~48% of it is (the polished rim and walls mirror the green
+        # mat): 0.50 refused the right pose in 54% of those frames, 0.30 in 4%.
+        # A pose slid onto the mat or the block still reads ~0%.
+        min_green=0.30,
         # Blob area / (top outline area x (f/z)^2). The floor alone is 0.81x,
         # tilting multiplies by cos(tilt), and the blob halo adds a little.
         area_lo=0.30, area_hi=1.30,
@@ -984,6 +1183,15 @@ def build_parser():
                    help="keep refining from a pose found to be off the plate, instead of "
                         "putting the tracker back on the last good one")
 
+    g = p.add_argument_group("tibial plate: YOLO (the search in a bright or cluttered room)")
+    g.add_argument('--yolo', metavar="WEIGHTS", nargs="?", const=DEFAULT_YOLO, default=None,
+                   help="find the plate with the YOLO segmentation model instead of by colour "
+                        "and edges (detect_plate); registration, its rim check and tracking "
+                        "are the same. Without a path: "
+                        + os.path.relpath(DEFAULT_YOLO, ROOT))
+    g.add_argument('--yolo-conf', type=float, default=0.5, help="confidence a plate needs")
+    g.add_argument('--yolo-imgsz', type=int, default=640)
+
     g = p.add_argument_group("tibial plate: replay (no camera, no GPU)")
     g.add_argument('--replay', metavar="DIR",
                    help="run the detector over a recording (colour.mp4 + meta.json, and "
@@ -997,7 +1205,7 @@ def build_parser():
 # Replay: the detector over a recording, no camera and no GPU
 # ==============================================================================
 
-def replay(args, geom):
+def replay(args, geom, yolo=None):
     run = args.replay
     meta = json.load(open(os.path.join(run, "meta.json")))
     W, H = int(meta["width"]), int(meta["height"])
@@ -1029,7 +1237,8 @@ def replay(args, geom):
         rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
         dm = None if depth is None or i >= len(depth) else depth[i].astype(np.float32) * scale
         t = time.perf_counter()
-        mask, info = detect_plate(rgb, dm, K, geom, args)
+        mask, info = (detect_plate_yolo(bgr, dm, K, geom, args, yolo) if yolo is not None
+                      else detect_plate(rgb, dm, K, geom, args))
         times.append(time.perf_counter() - t)
         hits.append(mask is not None)
         if mask is not None:
@@ -1040,7 +1249,8 @@ def replay(args, geom):
             reasons[r] = reasons.get(r, 0) + 1
         put(bgr, f"frame {i}  {'FOUND' if mask is not None else 'not found'}: "
                  f"{info['reason']}", 0, (0, 255, 0) if mask is not None else (0, 165, 255))
-        put(bgr, f"rung {info['level']}  solidity {info['solidity']:.2f}  aspect "
+        put(bgr, (f"YOLO {info.get('conf', 0.0):.2f}" if info["level"] < 0 else f"rung {info['level']}")
+                 + f"  solidity {info['solidity']:.2f}  aspect "
                  f"{info['aspect']:.1f}  notch {info['notch']:.2f}  "
                  + (f"size {info['area_ratio']:.2f}x at {info['z'] * 100:.0f} cm"
                     if info["z"] else "size unchecked"), 1)
@@ -1104,6 +1314,29 @@ def selftest():
     check("the notch is on -Y", outer[np.argmin(np.abs(outer[:, 0])), 1] < 0
           or np.any((np.abs(outer[:, 0]) < 0.002) & (outer[:, 1] < 0)))
 
+    # --- the stem's tip (T_cam_stem_tip) -----------------------------------------
+    st, Ts = geom.stem, geom.T_stem
+    o, ax = Ts[:3, 3], Ts[:3, 2]
+    check("stem: a 7.5 mm cylinder leaning 3 deg (top towards +Y), its flat end square to it",
+          abs(st["radius"] - 0.0075) < 2e-5 and abs(st["lean_deg"] - 3.0) < 0.05
+          and st["fit_mm"] < 0.01 and st["face_deg"] < 0.1 and ax[1] > 0,
+          f"r {st['radius'] * 1000:.3f} mm, {st['lean_deg']:.3f} deg, fit {st['fit_mm'] * 1000:.1f} um")
+    low = float(((np.asarray(mesh.vertices) - o) @ ax).min())     # nothing beyond the tip
+    check("stem tip: on the axis at the end of the stem, ~39 mm below the rim, a proper frame",
+          abs(o[0]) < 1e-5 and -0.0395 < o[2] < -0.0385 and low > -5e-5
+          and np.allclose(Ts[:3, :3].T @ Ts[:3, :3], np.eye(3), atol=1e-9)
+          and np.linalg.det(Ts[:3, :3]) > 0,
+          f"({o[0] * 1000:.2f}, {o[1] * 1000:.2f}, {o[2] * 1000:.2f}) mm; nothing beyond it "
+          f"(lowest {low * 1000:+.3f} mm along the axis)")
+    pocket = os.path.join(ROOT, "perception", "assets", "tibial_fixture_pocket.npz")
+    if os.path.exists(pocket):
+        D = np.linalg.inv(np.load(pocket)["T_hole"]) @ Ts         # seated: the CAD frames agree
+        ang = np.degrees(np.arccos(np.clip((np.trace(D[:3, :3]) - 1) / 2, -1, 1)))
+        check("seated in the fixture, the tip lies on the hole's axis, 17 mm down it, axes equal",
+              ang < 0.05 and np.hypot(D[0, 3], D[1, 3]) < 5e-5 and abs(D[2, 3] + 0.017) < 2e-4,
+              f"{ang:.3f} deg, {np.hypot(D[0, 3], D[1, 3]) * 1000:.3f} mm off, "
+              f"{-D[2, 3] * 1000:.2f} mm down")
+
     # --- detection on a synthetic frame ----------------------------------------
     # Logic only: the thresholds were set on the real recording, not here.
     z = 0.30
@@ -1149,6 +1382,30 @@ def selftest():
                               avoid=[(xs.mean(), ys.mean(), 60.0)])
         check("skips a location where a registration was just rejected",
               m6 is None and i6["reason"] == "recently rejected here", i6["reason"])
+
+    # --- the YOLO path, with stand-ins for the model ---------------------------
+    sil = np.zeros((H, W), np.uint8)
+    cv2.fillPoly(sil, [np.round(project(K, T, geom.rim_loops[0])[0]).astype(np.int32)], 255)
+    my, iy = detect_plate_yolo(rgb[..., ::-1], dep, K, geom, cfg, lambda im: [(sil, 0.9)])
+    check("YOLO path: the model's mask, through the size gate",
+          my is not None and iy["reason"].startswith("ok") and 0.9 < iy["area_ratio"] < 1.1,
+          f"{iy['reason']}; size {iy['area_ratio']:.2f}x")
+    big = cv2.resize(sil, None, fx=1.6, fy=1.6)[:H, :W]
+    _, ib = detect_plate_yolo(rgb[..., ::-1], dep, K, geom, cfg, lambda im: [(big, 0.9)])
+    check("YOLO path: a mask the wrong size for its depth is refused", "wrong size" in ib["reason"],
+          ib["reason"])
+    other = np.roll(sil, 300, axis=1)
+    ys, xs = np.nonzero(sil)
+    two = lambda im: [(sil, 0.9), (other, 0.6)]                # noqa: E731
+    near_ = [(xs.mean(), ys.mean(), 60.0)]
+    m_a, _ = detect_plate_yolo(rgb[..., ::-1], dep, K, geom, cfg, two, avoid=near_)
+    m_b, _ = detect_plate_yolo(rgb[..., ::-1], dep, K, geom, cfg, lambda im: [(sil, 0.9)],
+                               avoid=near_)
+    check("YOLO path: a just-rejected place goes after the other instances, but is retried "
+          "when it is the only one", m_a is not None and (m_a & other).any() and not (m_a & sil).any()
+          and m_b is not None)
+    m_n, i_n = detect_plate_yolo(rgb[..., ::-1], dep, K, geom, cfg, lambda im: [])
+    check("YOLO path: no plate from the model, no plate", m_n is None, i_n["reason"])
 
     # --- the registration check ---------------------------------------------------
     # Thresholds were calibrated on real frames (see verify_registration); this
@@ -1257,8 +1514,8 @@ def selftest():
                      geom.hull.extents / 2, cfg, shape=geom.hull, appearance=metal,
                      appearance_label="metal", object_label="plate")
     check("...and rejects it 30 mm deeper", not qb["ok"], qb["reason"])
-    check("ring-relief gate off, metal gate 50%",
-          cfg.min_relief == -np.inf and cfg.min_green == 0.5)
+    check("ring-relief gate off, metal gate 30%",
+          cfg.min_relief == -np.inf and cfg.min_green == 0.3)
 
     # --- registration hypotheses ---------------------------------------------------
     class _Est:
@@ -1300,8 +1557,12 @@ def main():
     import trimesh
     mesh = trimesh.load(args.mesh, force="mesh")
     geom = PlateGeometry(mesh, args.hull_planes)
+    yolo = None
+    if args.yolo:
+        yolo = PlateYolo(args.yolo, args.yolo_conf, args.yolo_imgsz)
+        print(f"[YOLO] {args.yolo}: finds the plate (confidence >= {args.yolo_conf})")
     if args.replay:
-        replay(args, geom)
+        replay(args, geom, yolo)
         return
 
     import pyrealsense2 as rs
@@ -1394,8 +1655,10 @@ def main():
             if state == "SEARCH":
                 now = time.time()
                 rejects = [r for r in rejects if now - r[3] < args.reject_memory]
-                mask, det_info = detect_plate(rgb, depth_m, cam_K, geom, args,
-                                              avoid=[r[:3] for r in rejects])
+                avoid = [r[:3] for r in rejects]
+                mask, det_info = (detect_plate_yolo(bgr, depth_m, cam_K, geom, args, yolo, avoid)
+                                  if yolo is not None else
+                                  detect_plate(rgb, depth_m, cam_K, geom, args, avoid=avoid))
                 good_streak = good_streak + 1 if mask is not None else 0
                 if mask is not None and good_streak >= args.confirm:
                     print(f"\n[FoundationPose] Registering plate (blob {det_info['area']} px "
@@ -1471,7 +1734,8 @@ def main():
                              "in_frame", "evidence", "depth_frac", "relief")},
             }
             if valid:
-                payload["T_cam_obj"] = T_co.tolist()
+                payload["T_cam_obj"] = T_co.tolist()                         # the plate
+                payload["T_cam_stem_tip"] = (T_co @ geom.T_stem).tolist()    # its stem's tip
             socket.send_json(payload)
             seq += 1
             fps = 1.0 / max(time.perf_counter() - t_start, 1e-6)
@@ -1480,10 +1744,14 @@ def main():
                 disp = bgr.copy()
                 if state == "TRACK" and T_co is not None:
                     colour = (0, 255, 0) if valid else (0, 165, 255)
+                    T_stem = T_co @ geom.T_stem
                     draw_rim(disp, cam_K, T_co, geom, colour)
                     draw_projected_axes(disp, cam_K, T_co, 0.03)
+                    draw_stem(disp, cam_K, T_stem, geom)
+                    s = T_stem[:3, 3] * 1000
                     put(disp, f"TRACK plate  {fps:4.1f} fps   dist "
-                              f"{np.linalg.norm(T_co[:3, 3]) * 100:5.1f} cm", 0, colour)
+                              f"{np.linalg.norm(T_co[:3, 3]) * 100:5.1f} cm   stem tip at "
+                              f"({s[0]:+.0f}, {s[1]:+.0f}, {s[2]:.0f}) mm", 0, colour)
                     put(disp, f"support {q['support']:4.0%}  occl {q['occluded']:4.0%}  "
                               f"evidence {q['evidence']:4.0%}  metal {q['green']:4.0%}  "
                               f"inframe {q['in_frame']:4.0%}", 1)
@@ -1502,12 +1770,14 @@ def main():
                                           + 0.55 * np.array([0, 255, 0])).astype(np.uint8)
                     put(disp, f"SEARCH plate  {fps:4.1f} fps", 0, (0, 165, 255))
                     put(disp, det_info["reason"], 1,
-                        (0, 255, 0) if det_info["reason"] == "ok" else (0, 165, 255))
+                        (0, 255, 0) if det_info["reason"].startswith("ok") else (0, 165, 255))
                     put(disp, f"blob {det_info['area']} px  solidity {det_info['solidity']:.2f}"
                               f"  aspect {det_info['aspect']:.1f}  notch {det_info['notch']:.2f}"
                               f"  size {det_info['area_ratio']:.2f}x  depth "
-                              f"{det_info['depth_px']} px  rung {det_info['level']}  "
-                              f"confirm {good_streak}/{args.confirm}", 2, scale=0.5)
+                              f"{det_info['depth_px']} px  "
+                              + (f"YOLO {det_info.get('conf', 0.0):.2f}" if det_info["level"] < 0
+                                 else f"rung {det_info['level']}")
+                              + f"  confirm {good_streak}/{args.confirm}", 2, scale=0.5)
                     if time.time() - last_reject[1] < 4.0:
                         put(disp, f"rejected: {last_reject[0]}", 3, (0, 140, 255))
                 if rec is not None:

@@ -28,12 +28,19 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.append(str(ROOT))
 
 from teleop.make_g1_dex1_urdf import Q_CLOSED, Q_OPEN, jaw_gap_mm
+from teleop import goals
 from unitree_sdk2py.comm.motion_switcher.motion_switcher_client import MotionSwitcherClient
 from config_vs import T_TCP_CAM, get_pbvs_gain, adjoint_se3
 
+# Which taught pre-grasp this runner drives to. A constant, not a flag: the
+# standoff and trim numbers below were measured against THIS object, so being
+# able to point the script at another object's goal would only ever be a bug.
+# Other objects get their own runner -- see teleop/tibial_base_plate_VS.py.
+OBJECT = "cube"
+
 XML = ROOT / "sim" / "g1_dex1_teleop.xml"
 TEACH_DIR = ROOT / "data" / "teach"
-GOAL_FILE = TEACH_DIR / "pregrasp_goal.json"
+GOAL_FILE = goals.goal_path(OBJECT)
 DEBUG_DIR = ROOT / "data" / "debug_vs"
 TRIAL_DIR = ROOT / "data" / "trials"
 
@@ -46,7 +53,7 @@ POSE_TIMEOUT = 0.15            # s without a valid pose before the twist is zero
 GRIPPER_STALE_S = 0.5          # ignore rt/dex1 state older than this
 
 # --- Phase 2: standoff then insert -------------------------------------------
-# Measured on sim/g1_dex1_teleop.xml against data/teach/pregrasp_goal.json:
+# Measured on sim/g1_dex1_teleop.xml against data/teach/pregrasp_goal_cube.json:
 #   open jaws reach +27.2 mm past the TCP, the cube's near face sits at -5.1 mm,
 #   so the jaws overlap the cube by 32.3 mm at the grasp. Backing off by that
 #   plus 20 mm clears the cube entirely and leaves ~24 mm of margin.
@@ -501,11 +508,7 @@ def open_viewer(core):
 # CORRECTED PBVS MATHEMATICS
 # ==============================================================================
 def load_goal():
-    if not GOAL_FILE.exists():
-        sys.exit(f"Goal file {GOAL_FILE} not found. Run teach_pregrasp.py first.")
-    with open(GOAL_FILE, 'r') as f:
-        data = json.load(f)
-    return np.array(data["T_cam_obj_star"])
+    return goals.load_goal(OBJECT)
 
 def compute_pbvs_twist(T_cam_obj, T_cam_obj_star):
     """
@@ -702,7 +705,8 @@ def main():
 
     _lat, _along, _rot = grasp_alignment(T_goal_standoff, T_cam_obj_star,
                                          T_TCP_CAM, T_CAM_TCP)
-    print(f"\n[VS] lateral trim {args.lateral*1000:+.1f} mm along the cube's +X (red) axis"
+    print(f"\n[VS] object '{OBJECT}'  goal {GOAL_FILE.name}")
+    print(f"[VS] lateral trim {args.lateral*1000:+.1f} mm along the cube's +X (red) axis"
           f"  ({'red-side (image-right) jaw gains clearance' if args.lateral < 0 else 'red-side jaw loses clearance' if args.lateral > 0 else 'none'})")
     print(f"[VS] vertical trim {args.vertical*1000:+.1f} mm along the cube's +Z (blue) axis"
           f"  ({'hand raised off the table' if args.vertical < 0 else 'hand lowered' if args.vertical > 0 else 'none'})")

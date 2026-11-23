@@ -7,7 +7,6 @@ Uses an EMA filter, strict velocity capping, and a frozen kinematic base.
 
 import sys
 import time
-import json
 import zmq
 import numpy as np
 from scipy.spatial.transform import Rotation as R
@@ -18,8 +17,11 @@ from unitree_sdk2py.core.channel import ChannelFactoryInitialize
 from keyboard_teleop import TeleopCore, UnifiedBody, release_mode
 from config_vs import T_TCP_CAM, get_pbvs_gain, adjoint_se3
 
-GOAL_FILE = Path("/home/dishant/Documents/Mujoco_VS/data/teach/pregrasp_goal.json")
-EMA_ALPHA = 0.35  
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from teleop import goals
+
+OBJECT = "cube"
+EMA_ALPHA = 0.35
 CONVERGENCE_THRESHOLD = 0.005  # 5 mm
 
 # SAFETY LIMITS (From REAL_ROBOT_PLAN.md Phase P7)
@@ -27,11 +29,7 @@ V_MAX = 0.05  # m/s (5 cm/s)
 W_MAX = 0.3   # rad/s
 
 def load_goal():
-    if not GOAL_FILE.exists():
-        sys.exit(f"Goal file {GOAL_FILE} not found. Run teach_pregrasp.py first.")
-    with open(GOAL_FILE, 'r') as f:
-        data = json.load(f)
-    return np.array(data["T_cam_obj_star"])
+    return goals.load_goal(OBJECT)
 
 def compute_pbvs_twist(T_cam_obj, T_cam_obj_star):
     T_star_inv = np.linalg.inv(T_cam_obj_star)
