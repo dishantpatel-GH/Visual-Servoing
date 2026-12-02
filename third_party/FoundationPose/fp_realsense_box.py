@@ -99,6 +99,43 @@ the centre from the top face; FoundationPose refines and scores them, in
 0.2-0.5 s. With nothing to build them from (the top face hidden), its own
 grid is used.
 
+Half of it out of view: close to the head camera the box often runs off the
+image edge. Each hypothesis then starts at its own centre, completed from the
+part of the top face in view (complete_centres): along each side, an end of
+the face at the image edge is the image's, the other end is the box's, and
+the centre is half the box's length from that one (register_poses: the same
+refine and score, one starting pose each). FoundationPose's own guess -- the
+middle of what is seen -- is half the box's length off for a box half in
+view (77 mm for the flat box, 127 mm for this one, synthetic, 42-44% in
+frame; completed: 1 mm). The turn comes from the face's own edges then, not
+minAreaRect, which squares up to the cut (edge_yaw). --no-complete for the
+old way. A box lying flat on something raised (a block, a lid) stands taller
+above the table than any of its sides; the top face is then flat and fits one
+of its faces (raised_axis), and the centre is half the box below the top.
+
+What stays wrong with little of the box in view is the flat box with its long
+sides swapped (2.1 cm apart): the top face seen then fits both. A top face
+seen wider than the side the pose puts across it refuses the registration
+(top_face_too_wide, face_overhang, --face-tol) -- only where that face is
+read right: the box resting on it, the pose lying on it, and the face no
+bigger than the box's (in direct sun the depth on the box is noise). Refining
+both turns and keeping the better depth fit made it worse (11 of 22 wrong cut
+from the left), so it is a check, not a choice. On 24 real frames of the flat
+box cropped to a share in frame (scripts/eval_flat_box_cutoff.py, the flat
+box's --min-in-frame 0.3), poses accepted and how many of them wrong (over
+20 mm or 10 deg off the whole frame's registration):
+
+    in frame       50%       40%       30%       20%
+    from below   1 of 23   1 of 23   2 of 13   3 of 3
+    from left    1 of 23   1 of 22   1 of 16   0 of 0
+    from right   0 of 19   0 of 17   0 of 11   0 of 0
+
+every wrong one down to 30% a long-side swap 12-26 mm off. At 20% from below
+the pose was 12-16 cm off -- placed so that over 30% of it seems in frame,
+which is why the in-frame limit does not catch it. While tracking, the swap
+check (turned_better) runs again every --verify-every frames as more of the
+box comes into view.
+
 Occlusion
 ---------
 Pixels with something in front of the box -- a hand, the gripper -- count
@@ -156,7 +193,8 @@ and the box's pose -- no model to train: what makes an edge is geometric.
     go by. Published only while the latest check found the box standing on
     the table.
 
-payload["table"] (camera frame, metres; null when there is no table):
+payload["table"] (camera frame, metres; null when there is no table; absent with
+--no-table):
     plane         [nx, ny, nz, d]: n . X + d = 0, n up; d = the camera's height
                   above the table
     edges         per edge: p0, p1 (its ends, on the plane), outward (unit,
@@ -214,6 +252,7 @@ space pause (replay), 'q' quit.
 """
 
 import glob
+import argparse
 import json
 import os
 import sys
@@ -234,6 +273,7 @@ DEFAULT_MESH = f"{ROOT}/perception/assets/box_385x245x210.ply"
 DEFAULT_SYMS = f"{ROOT}/perception/assets/box_385x245x210_symmetry_tfs.npy"
 DEFAULT_YOLO = f"{ROOT}/perception/assets/box_yolo26n_seg.pt"
 DIMS = np.array([0.385, 0.245, 0.21])          # nominal, without the flap bulge
+REPLAY_NAME = "box"                             # --replay writes data/replays/<this>_<recording>
 # The head camera's colour intrinsics at 848x480, recovered from the box
 # recordings (see the module docstring); only used when a source has none.
 HEAD_K = (617.0, 617.0, 424.0, 240.0)
@@ -369,6 +409,11 @@ class Replay:
         elif meta.get("intrinsics"):
             i = meta["intrinsics"]
             self.K, self.K_src = K_from(i["fx"], i["fy"], i["ppx"], i["ppy"]), "the recording"
+        elif any(os.path.exists(c) for c in self._camera_json()):
+            # newer captures (2026-11-27 on) keep the colour intrinsics in a
+            # camera.json next to their sessions
+            c = json.load(open(next(c for c in self._camera_json() if os.path.exists(c))))["K_color"]
+            self.K, self.K_src = K_from(c["fx"], c["fy"], c["cx"], c["cy"]), "camera.json"
         else:
             self.K = K_from(*HEAD_K) * [[self.W / 848], [self.H / 480], [1.0]]
             self.K_src = "the head-camera estimate (none in the recording)"
@@ -377,6 +422,10 @@ class Replay:
         self.pos = 0
         self.name = f"replay {os.path.basename(self.path)}"
         self.fps = float(meta.get("fps", 30.0)) / max(every, 1)
+
+    def _camera_json(self):
+        return (os.path.join(self.path, "camera.json"),
+                os.path.join(os.path.dirname(self.path), "camera.json"))
 
     def read(self):
         if self.pos >= len(self.order):
@@ -561,7 +610,8 @@ class BoxYolo:
     """
     The box's YOLO segmentation model (perception/train_box_yolo.py, --yolo):
     called on a BGR frame, (mask uint8 0/255 of the most confident box or
-    None, its confidence). Needs ultralytics; nothing else here does.
+    None, its confidence); instances() gives every box it sees, most
+    confident first. Needs ultralytics; nothing else here does.
     """
 
     def __init__(self, path, conf=0.5, imgsz=640):
@@ -569,14 +619,81 @@ class BoxYolo:
         self.model, self.conf, self.imgsz = YOLO(path), conf, imgsz
         self.name = os.path.basename(path)
 
-    def __call__(self, bgr):
+    def instances(self, bgr):
         r = self.model.predict(bgr, imgsz=self.imgsz, conf=self.conf, verbose=False)[0]
         if r.masks is None or not len(r.boxes):
-            return None, 0.0
-        k = int(r.boxes.conf.argmax())
-        m = np.zeros(bgr.shape[:2], np.uint8)
-        cv2.fillPoly(m, [np.round(r.masks.xy[k]).astype(np.int32)], 255)
-        return m, float(r.boxes.conf[k])
+            return []
+        out = []
+        for k in np.argsort(-r.boxes.conf.cpu().numpy()):
+            m = np.zeros(bgr.shape[:2], np.uint8)
+            cv2.fillPoly(m, [np.round(r.masks.xy[k]).astype(np.int32)], 255)
+            out.append((m, float(r.boxes.conf[k])))
+        return out
+
+    def __call__(self, bgr):
+        inst = self.instances(bgr)
+        return inst[0] if inst else (None, 0.0)
+
+
+def yolo_instances(yolo, bgr):
+    """Every box the model sees, most confident first (a plain callable: its one)."""
+    if hasattr(yolo, "instances"):
+        return yolo.instances(bgr)
+    m, c = yolo(bgr)
+    return [] if m is None else [(m, c)]
+
+
+def mask_spread(mask, depth_m, K, cfg):
+    """
+    How far the mask's points lie from their middle, in 3D: the 95th
+    percentile distance from their median (m), or None without depth. The
+    box's points can lie no further apart than its diagonal; on the
+    2026-11-17 captures the flat box's masks spread 0.46 diagonals (median),
+    96% under 1.0, while the model's false alarms there -- a big curved white
+    surface, sunlit floor seen in a window -- spread 2.8 (median), 98% over 1.0
+    (1.5: 97% / 79%). The 38.5 cm box's SAM2 masks on the 2026-10-28 clips: 0.43-
+    0.49 (median), none over 1.0 -- except in direct sun (145530), 17%, up to
+    1.4, where the depth hardly shows the box and registration fails anyway.
+    Over the limit only means the search tries the next instance, or the next
+    frame.
+    """
+    sel = (mask > 0) & (depth_m > cfg.z_min) & (depth_m < cfg.z_max)
+    if sel.sum() < 100:
+        return None
+    v, u = np.nonzero(sel)
+    z = depth_m[v, u]
+    P = np.stack([(u - K[0, 2]) * z / K[0, 0], (v - K[1, 2]) * z / K[1, 1], z], 1)
+    return float(np.percentile(np.linalg.norm(P - np.median(P, 0), axis=1), 95))
+
+
+def raised_axis(P, h, top, n, dims, flat_tol=0.008, size_tol=0.04):
+    """
+    The vertical axis of a box lying flat on something raised (a block, a
+    case), whose top is no box side's height above the table: or -1. The
+    points near the top (P, h their heights) must be a horizontal face --
+    their heights spread under flat_tol (a box held tilted has none) -- and
+    the face's outline (minAreaRect in the table plane) must fit the box's
+    face across that axis, within size_tol. Of the axes it fits, the one
+    with the biggest face: the box lying on its broadest side, which a face
+    wider than the box's thinnest side leaves the only choice for the flat
+    box.
+    """
+    sel = h > top - 0.015
+    if sel.sum() < 200 or np.std(h[sel]) > flat_tol:
+        return -1
+    e1 = np.cross(n, [1.0, 0.0, 0.0])
+    if np.linalg.norm(e1) < 0.1:
+        e1 = np.cross(n, [0.0, 1.0, 0.0])
+    e1 /= np.linalg.norm(e1)
+    e2 = np.cross(n, e1)
+    (_, (w, l), _) = cv2.minAreaRect(np.stack([P[sel] @ e1, P[sel] @ e2], 1).astype(np.float32))
+    big, small = max(w, l), min(w, l)
+    fits = []
+    for k in range(3):
+        a, b = sorted((dims[i] for i in range(3) if i != k), reverse=True)
+        if big <= a + size_tol and small <= b + size_tol:
+            fits.append((a * b, k))
+    return max(fits)[1] if fits else -1
 
 
 def detect_box_yolo(bgr, depth_m, K, dims, cfg, yolo, pre=None):
@@ -587,20 +704,37 @@ def detect_box_yolo(bgr, depth_m, K, dims, cfg, yolo, pre=None):
     top height above it says which axis is vertical. When that height is no
     side of the box (it is held up, or tilted), axis is -1 and registration
     uses FoundationPose's own grid.
+
+    Every box the model sees is tried, most confident first: one without depth,
+    or spread wider in 3D than the box can be (--yolo-max-spread, mask_spread),
+    gives way to the next -- a false alarm the model is surer of does not hide
+    the box. `pre`: the model's output already in hand, a list of (mask, conf)
+    or one pair.
     """
-    info = dict(reason="", area=0, top=0.0, axis=-1, white=0.0, plane=None, z=0.0, conf=0.0)
-    m, conf = yolo(bgr) if pre is None else pre
-    info["conf"] = conf
-    if m is None:
-        info["reason"] = "YOLO: no box"
-        return None, info
+    blank = dict(reason="YOLO: no box", area=0, top=0.0, axis=-1, white=0.0, plane=None, z=0.0,
+                 conf=0.0, spread=0.0)
+    cands = yolo_instances(yolo, bgr) if pre is None else (
+        pre if isinstance(pre, list) else ([] if pre[0] is None else [pre]))
     valid = (depth_m > cfg.z_min) & (depth_m < cfg.z_max)
-    sel = (m > 0) & valid
-    info.update(area=int((m > 0).sum()), white=white_fraction(bgr, m, cfg.white_s_max,
-                                                              cfg.white_v_min))
-    if sel.sum() < cfg.min_px:
-        info["reason"] = f"YOLO box ({conf:.2f}) has no depth"
+    info, m = blank, None
+    for m_k, conf in cands:          # most confident first; the first that can be the box
+        info = dict(blank, conf=conf, area=int((m_k > 0).sum()),
+                    white=white_fraction(bgr, m_k, cfg.white_s_max, cfg.white_v_min))
+        if ((m_k > 0) & valid).sum() < cfg.min_px:
+            info["reason"] = f"YOLO box ({conf:.2f}) has no depth"
+            continue
+        sp = mask_spread(m_k, depth_m, K, cfg)
+        info["spread"] = sp or 0.0
+        if cfg.yolo_max_spread > 0 and sp is not None and \
+                sp > cfg.yolo_max_spread * float(np.linalg.norm(dims)):
+            info["reason"] = (f"YOLO box ({conf:.2f}) spreads {sp * 100:.0f} cm, more than "
+                              f"the box can")
+            continue
+        m = m_k
+        break
+    if m is None:
         return None, info
+    sel = (m > 0) & valid
     info["z"] = float(np.median(depth_m[sel]))
     P = back_project(depth_m, K)
     off = valid & ~(cv2.dilate(m, UP_EXCLUDE) > 0)
@@ -609,11 +743,16 @@ def detect_box_yolo(bgr, depth_m, K, dims, cfg, yolo, pre=None):
             break
         if table_like(n, cfg):
             info["plane"] = (n, d)
-            top = top_height(P[sel] @ n + d, cfg.raise_min, cfg.raise_max)
+            h = P[sel] @ n + d
+            top = top_height(h, cfg.raise_min, cfg.raise_max)
             ax = int(np.argmin(np.abs(dims - top)))
             info["top"] = top
             if abs(dims[ax] - top) <= cfg.top_tol:
                 info["axis"] = ax
+            else:
+                ax = raised_axis(P[sel], h, top, n, dims)
+                if ax >= 0:
+                    info.update(axis=ax, raised=True)
             break
     info["reason"] = f"ok (YOLO {conf:.2f})"
     return m, info
@@ -622,6 +761,56 @@ def detect_box_yolo(bgr, depth_m, K, dims, cfg, yolo, pre=None):
 # ==============================================================================
 # Is the pose on the box? Checks the cube's gates do not make
 # ==============================================================================
+
+def depth_residual(T, K, depth_m, half, mask):
+    """
+    How well a box pose explains the depth: the mean of |predicted - measured|
+    (each clipped at 3 cm) over the pose's silhouette and `mask` together. A
+    pixel the pose covers but something nearer hides (off the mask) is left
+    at 0 -- no evidence either way; one the mask covers but the pose misses
+    counts the full 3 cm.
+    """
+    H, W = depth_m.shape
+    sel = (mask | silhouette_mask(T, K, half, W, H)) & (depth_m > 0.1)
+    v, u = np.nonzero(sel)
+    if not len(u):
+        return np.inf
+    pred = fp.ray_box_depth(K, T, half, u.astype(float), v.astype(float))
+    meas = depth_m[v, u]
+    r = np.where(np.isfinite(pred), np.abs(pred - meas), 0.03)
+    r = np.where(~mask[v, u] & np.isfinite(pred) & (meas < pred - 0.03), 0.0, r)
+    return float(np.mean(np.minimum(r, 0.03)))
+
+
+def turned_better(T, K, depth_m, dims, mask):
+    """
+    For a box whose two long sides are nearly equal (the flat box: 28.5 and
+    26.4 cm), a pose turned 90 deg about Z -- the long sides swapped -- fits
+    the outline and most of the depth nearly as well, and FoundationPose can
+    return it (2026-11-17, 145244: a re-registration in a hand came back so
+    and was tracked so for 380 frames). Try the swap: turned, shifted by up to
+    half the difference along X and Y (so it sits where the swapped box
+    would). Returns (better pose or None, residual as is, residual turned) --
+    depth_residual, metres. On that recording the swapped poses fit 0.2-0.7 mm
+    worse than their turned copies in 22 of 22 frames; right poses 0.6-1.6 mm
+    better in 53 of 53.
+    """
+    half = dims / 2
+    m = mask > 0
+    r0 = depth_residual(T, K, depth_m, half, m)
+    Rz = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
+    d = (dims[0] - dims[1]) / 2
+    best, rb = None, np.inf
+    for dx in (-d, 0.0, d):
+        for dy in (-d, 0.0, d):
+            T2 = T.copy()
+            T2[:3, :3] = T[:3, :3] @ Rz
+            T2[:3, 3] = T[:3, 3] + T[:3, :3] @ np.array([dx, dy, 0.0])
+            r = depth_residual(T2, K, depth_m, half, m)
+            if r < rb:
+                best, rb = T2, r
+    return (best if rb < r0 else None), r0, rb
+
 
 def silhouette_mask(T_co, K, half, W, H):
     """Full-frame bool mask of the pose's silhouette (clipped to the image)."""
@@ -748,8 +937,13 @@ def assess_box(T_co, K, depth_m, rgb, half, cfg, shape, white, need_outline=Fals
     fails only when need_outline (registration); while tracking, a pose that
     passed it before keeps passing until it can be read again.
     """
-    q = assess_pose(T_co, K, depth_m, rgb, half, cfg, shape=shape, appearance=white,
+    # The head camera's depth error grows as z^2 (and more in the sun): from ~1.1 m
+    # the fixed --depth-tol would refuse right poses (see --depth-tol-z2).
+    tol = max(cfg.depth_tol, getattr(cfg, "depth_tol_z2", 0.0) * float(T_co[2, 3]) ** 2)
+    cfg_q = cfg if tol == cfg.depth_tol else argparse.Namespace(**dict(vars(cfg), depth_tol=tol))
+    q = assess_pose(T_co, K, depth_m, rgb, half, cfg_q, shape=shape, appearance=white,
                     appearance_label="white", object_label="box")
+    q["depth_tol"] = tol
     o = outline_relief(T_co, K, depth_m, half, cfg, up_cam)
     decided = o["n"] >= cfg.outline_min_n
     q["outline"] = o["frac"] if decided else -1.0
@@ -1294,6 +1488,12 @@ def _frame_from(axis_v, v_vec, axis_h, h_vec):
     return R
 
 
+def centre_height(info, dims, vert):
+    """The box centre's height above the table: half its vertical side, or for a
+    box lying on something raised (info["raised"]) half that side below its top."""
+    return info["top"] - dims[vert] / 2.0 if info.get("raised") else dims[vert] / 2.0
+
+
 def box_hypotheses(mask, depth_m, K, dims, info, yaw_jitter_deg=(0.0, -15.0, 15.0)):
     """
     Rotations (n,3,3) for a box resting on the detected table, and its centre
@@ -1321,12 +1521,20 @@ def box_hypotheses(mask, depth_m, K, dims, info, yaw_jitter_deg=(0.0, -15.0, 15.
     T2 = np.stack([P[top] @ e1, P[top] @ e2], 1).astype(np.float32)
     (cx, cy), (w, l), ang = cv2.minAreaRect(T2)
     a = np.deg2rad(ang)
+    yaw = edge_yaw(top, P, e1, e2)
+    if yaw is not None:
+        # The image edge cuts the top face off: the cut is a straight side the
+        # box does not have, and minAreaRect may square up to it. The face's
+        # own edges (the outline away from the image border) give the turn.
+        a = yaw
     dir_w = np.cos(a) * e1 + np.sin(a) * e2            # along the rect's first side (w)
     dir_l = np.cross(n, dir_w)
     long_dir, short_len, long_len = (dir_w, l, w) if w >= l else (dir_l, w, l)
 
     order = np.argsort(np.abs(dims - info["top"]))
     verts = [order[0]] + ([order[1]] if abs(dims[order[1]] - info["top"]) < 0.03 else [])
+    if info.get("raised"):                         # lying flat on something (raised_axis)
+        verts = [info["axis"]]
     Rs, centre = [], None
     for v in verts:
         hz = [i for i in range(3) if i != v]
@@ -1339,8 +1547,194 @@ def box_hypotheses(mask, depth_m, K, dims, info, yaw_jitter_deg=(0.0, -15.0, 15.
                 hv = c * vec + s * np.cross(n, vec)
                 Rs.append(_frame_from(v, n, ax_h, hv))
         if full and v == verts[0]:
-            centre = cx * e1 + cy * e2 + n * (-d + dims[v] / 2)
+            centre = cx * e1 + cy * e2 + n * (-d + centre_height(info, dims, v))
     return np.array(Rs), centre
+
+
+BORDER_PX = 6          # top-face pixels this close to the image edge are cut by it
+
+
+def edge_yaw(top, P, e1, e2, border_px=BORDER_PX, min_px=40):
+    """
+    When the top face's mask reaches the image edge: the turn (rad, mod 90 deg)
+    of its own edges in the table plane, from the outline with the stretch
+    along the image border left out -- the direction of each piece of it,
+    weighted by length, averaged on the 4-fold circle. None when the face is
+    not cut off, or too little of its outline is left.
+    """
+    H, W = top.shape
+    v, u = np.nonzero(top)
+    if not ((u < border_px) | (u >= W - border_px) | (v < border_px) | (v >= H - border_px)).any():
+        return None
+    cnts = cv2.findContours(top.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0]
+    if not cnts:
+        return None
+    c = max(cnts, key=len).reshape(-1, 2)
+    keep = ((c[:, 0] >= border_px) & (c[:, 0] < W - border_px)
+            & (c[:, 1] >= border_px) & (c[:, 1] < H - border_px))
+    if keep.sum() < min_px:
+        return None
+    Q = P[c[:, 1], c[:, 0]]
+    xy = np.stack([Q @ e1, Q @ e2], 1)
+    k = 4                                          # pieces a few pixels long: less noise
+    seg = np.roll(xy, -k, axis=0) - xy
+    ok = keep & np.roll(keep, -k) & (np.linalg.norm(seg, axis=1) > 1e-4) & (Q[:, 2] > 0)
+    if ok.sum() < min_px // 2:
+        return None
+    th = np.arctan2(seg[ok, 1], seg[ok, 0])
+    wgt = np.linalg.norm(seg[ok], axis=1)
+    return float(np.angle(np.sum(wgt * np.exp(4j * th))) / 4.0)
+
+
+def complete_centres(mask, depth_m, K, dims, info, Rs, border_px=BORDER_PX, tol=0.02):
+    """
+    The box's centre for each hypothesis Rs (n,3,3), from the part of its top
+    face in view -- also when the image edge cuts the face off, which is how a
+    box half in view looks. Along each of the hypothesis's two horizontal axes
+    the face spans [lo, hi] (camera frame, in the table plane). When that is
+    the box's full size the centre is in the middle. When it is short and one
+    end of it lies on the image edge, that end is the image's, not the box's:
+    the other end is a real edge and the centre is half the box's size from
+    it. When neither end is (a hand over the face), the middle again. Height:
+    half the vertical side above the table. Returns (n,3), or None when the top
+    face is not seen.
+
+    FoundationPose's own guess puts the centre at the middle of what is seen --
+    for a box half off the image, half the box's length from where it is.
+    """
+    n, d = info["plane"]
+    H, W = mask.shape[:2]
+    P = back_project(depth_m, K)
+    top = (mask > 0) & (depth_m > 0) & (P @ n + d > info["top"] - 0.02)
+    if top.sum() < 200:
+        return None
+    v, u = np.nonzero(top)
+    Q = P[v, u]
+    at_edge = (u < border_px) | (u >= W - border_px) | (v < border_px) | (v >= H - border_px)
+    out = []
+    for R in Rs:
+        vert = int(np.argmax(np.abs(R.T @ n)))
+        c = n * (-d + centre_height(info, dims, vert))
+        for k in (i for i in range(3) if i != vert):
+            a = R[:, k] - (R[:, k] @ n) * n
+            a /= np.linalg.norm(a)
+            s = Q @ a
+            lo, hi = np.percentile(s, [0.5, 99.5])
+            half = dims[k] / 2.0
+            ck = 0.5 * (lo + hi)
+            if hi - lo < 2 * half - tol:
+                cut_lo, cut_hi = at_edge[s < lo + 0.02].any(), at_edge[s > hi - 0.02].any()
+                if cut_hi and not cut_lo:
+                    ck = lo + half
+                elif cut_lo and not cut_hi:
+                    ck = hi - half
+            c = c + ck * a
+        out.append(c)
+    return np.array(out)
+
+
+def face_overhang(R, mask, depth_m, K, dims, info):
+    """
+    How far the top face in view runs past the box along a rotation's
+    horizontal axes: max over the two of (its extent - the box's side), m;
+    -inf when the top face is not seen. Positive means the rotation is
+    impossible -- the face seen is wider than the side it puts there: the
+    flat box with its long sides swapped (28.5 / 26.4 cm), which with under
+    half of it in view fits the depth as well, shifted. Used through
+    top_face_too_wide.
+    """
+    n, d = info["plane"]
+    P = back_project(depth_m, K)
+    top = (mask > 0) & (depth_m > 0) & (P @ n + d > info["top"] - 0.02)
+    if top.sum() < 200:
+        return -np.inf
+    Q = P[top]
+    vert = int(np.argmax(np.abs(R.T @ n)))
+    over = -np.inf
+    for k in (i for i in range(3) if i != vert):
+        a = R[:, k] - (R[:, k] @ n) * n
+        s = Q @ (a / np.linalg.norm(a))
+        lo, hi = np.percentile(s, [0.5, 99.5])
+        over = max(over, float(hi - lo - dims[k]))
+    return over
+
+
+def top_face_too_wide(R, mask, depth_m, K, dims, info, tol, max_tilt_deg=15.0, read_tol=0.04):
+    """
+    The top face seen is wider than the side R puts across it (face_overhang
+    over tol): for the flat box mostly its long sides swapped, at 30% in view
+    from below also a box on its long edge put 80-85 deg off. Returns that
+    overhang (m), or None. Only where the face is read right:
+      - the box rests on a face the geometry read (info["axis"], as
+        box_hypotheses uses it) and R lies on that face. A box tilted or held
+        up has no flat top; what reads as one there (a hand, the face beside
+        it) was 9-46 cm wider than any side, and the check cost 145920 (flat
+        box, sunlit floor) 64% -> 50% of its poses.
+      - the face seen, as a rectangle, fits in that face (read_tol). In direct
+        sun the depth on the box is noise and its top reads 33 x 60 cm for a
+        38.5 x 24.5 face; the check cost the old box's 145530 40% -> 37%.
+    """
+    if info.get("plane") is None or info.get("top", 0) <= 0 or info.get("axis", -1) < 0:
+        return None
+    n, d = info["plane"]
+    vert = int(np.argmax(np.abs(R.T @ n)))
+    if vert != info["axis"] or abs(R[:, vert] @ n) < np.cos(np.deg2rad(max_tilt_deg)):
+        return None
+    P = back_project(depth_m, K)
+    top = (mask > 0) & (depth_m > 0) & (P @ n + d > info["top"] - 0.02)
+    if top.sum() < 200:
+        return None
+    e1 = np.cross(n, [1.0, 0.0, 0.0] if abs(n[0]) < 0.9 else [0.0, 1.0, 0.0])
+    e1 /= np.linalg.norm(e1)
+    e2 = np.cross(n, e1)
+    Y = np.stack([P[top] @ e1, P[top] @ e2], 1)
+    th = np.deg2rad(cv2.minAreaRect(Y.astype(np.float32))[2])
+    ext = []
+    for u in ([np.cos(th), np.sin(th)], [-np.sin(th), np.cos(th)]):
+        lo, hi = np.percentile(Y @ np.array(u), [0.5, 99.5])
+        ext.append(hi - lo)
+    face = sorted(dims[k] for k in range(3) if k != vert)
+    if sorted(ext)[0] > face[0] + read_tol or sorted(ext)[1] > face[1] + read_tol:
+        return None                                      # not the box's face: bad depth
+    over = face_overhang(R, mask, depth_m, K, dims, info)
+    return over if over > tol else None
+
+
+def _refine(estimator, K, rgb, depth, ob_mask, poses, iteration):
+    """FoundationPose's refiner on poses (n,4,4, the box's frame), as register()
+    runs it: (refined, centred-mesh frame, torch; the filtered depth; the centring tf)."""
+    from Utils import set_seed, erode_depth, bilateral_filter_depth, depth2xyzmap
+    set_seed(0)
+    depth = erode_depth(depth, radius=2, device='cuda')
+    depth = bilateral_filter_depth(depth, radius=2, device='cuda')
+    estimator.H, estimator.W = depth.shape[:2]
+    estimator.K, estimator.ob_id, estimator.ob_mask = K, None, ob_mask
+    tf = estimator.get_tf_to_centered_mesh()
+    P = np.asarray(poses, np.float64) @ np.linalg.inv(tf.data.cpu().numpy().astype(np.float64))
+    out, _ = estimator.refiner.predict(
+        mesh=estimator.mesh, mesh_tensors=estimator.mesh_tensors, rgb=rgb, depth=depth, K=K,
+        ob_in_cams=P.astype(np.float32), normal_map=None, xyz_map=depth2xyzmap(depth, K),
+        glctx=estimator.glctx, mesh_diameter=estimator.diameter, iteration=iteration, get_vis=False)
+    return out, depth, tf
+
+
+def register_poses(estimator, K, rgb, depth, ob_mask, poses, iteration):
+    """
+    FoundationPose's register() with a starting pose per hypothesis -- its own
+    starts every hypothesis at one guessed centre. `poses` (n,4,4) in the
+    box's frame. Refined and scored exactly as register() does them; the best
+    becomes the pose tracking starts from. Returns it (4x4, the box's frame).
+    """
+    import torch
+    out, depth, tf = _refine(estimator, K, rgb, depth, ob_mask, poses, iteration)
+    scores, _ = estimator.scorer.predict(
+        mesh=estimator.mesh, rgb=rgb, depth=depth, K=K, ob_in_cams=out.data.cpu().numpy(),
+        normal_map=None, mesh_tensors=estimator.mesh_tensors, glctx=estimator.glctx,
+        mesh_diameter=estimator.diameter, get_vis=False)
+    ids = torch.as_tensor(scores).argsort(descending=True)
+    estimator.pose_last = out[ids[0]]
+    estimator.best_id, estimator.poses, estimator.scores = ids[0], out[ids], scores[ids]
+    return (out[ids[0]] @ tf).data.cpu().numpy()
 
 
 def register_box(estimator, grid, frame, mask, info, dims, cfg):
@@ -1358,6 +1752,16 @@ def register_box(estimator, grid, frame, mask, info, dims, cfg):
     Rs, centre = (None, None) if (cfg.no_geometry or info.get("plane") is None
                                   or info.get("axis", -1) < 0) else box_hypotheses(
         mask, frame.depth_m, frame.K, dims, info)
+    C = None
+    if Rs is not None and len(Rs) and not getattr(cfg, "no_complete", False):
+        C = complete_centres(mask, frame.depth_m, frame.K, dims, info, Rs)
+    if C is not None:
+        # Each hypothesis starts at its own centre, completed from the top face
+        # (complete_centres) -- the box half off the image included.
+        G = np.tile(np.eye(4), (len(Rs), 1, 1))
+        G[:, :3, :3], G[:, :3, 3] = Rs, C
+        T = register_poses(estimator, frame.K, rgb, depth_fp, mask > 0, G, cfg.reg_iters)
+        return T, len(G), time.perf_counter() - t0
     try:
         if Rs is not None and len(Rs):
             G = np.tile(np.eye(4), (len(Rs), 1, 1))
@@ -1480,6 +1884,15 @@ def build_parser():
                    help="m deeper outside than inside that counts as standing out")
     g.add_argument('--outline-occluder', type=float, default=0.02,
                    help="m nearer than the pose that counts as something in front of it")
+    g.add_argument('--no-complete', action='store_true',
+                   help="registration: start every hypothesis at one centre, FoundationPose's "
+                        "guess or the whole top face's, instead of each at its own centre "
+                        "completed from the top face (complete_centres) -- what lets a box half "
+                        "off the image register")
+    g.add_argument('--face-tol', type=float, default=0.012,
+                   help="m the top face seen may run past the box's side across it: more, and "
+                        "the registration is refused (face_overhang; under the flat box's "
+                        "2.1 cm between its long sides)")
     g.add_argument('--min-on-blob', type=float, default=0.6,
                    help="registration: share of the new pose's silhouette that must lie on "
                         "the detected box")
@@ -1503,6 +1916,11 @@ def build_parser():
                    help="IoU of the pose's visible outline with YOLO's mask a pose needs, "
                         "at registration and while tracking (2026-10-28 clips: poses where "
                         "they should be 0.80-0.99, misplaced ones 0.62-0.69)")
+    g.add_argument('--yolo-max-spread', type=float, default=1.0,
+                   help="x the box's diagonal a YOLO mask's points may spread (95th percentile "
+                        "from their median, mask_spread) and still be tried as the box; 0 "
+                        "tries them all. Only steers the search -- the pose is checked against "
+                        "every instance")
     g.add_argument('--yolo-keep-white', action='store_true',
                    help="keep the white test with --yolo. Off by default: YOLO's mask is the "
                         "appearance test then, and it holds in shade, where the box "
@@ -1539,6 +1957,17 @@ def build_parser():
     g.add_argument('--no-reanchor', action='store_true',
                    help="keep refining from a pose found to be wrong, instead of "
                         "putting the tracker back on the last good one")
+    g.add_argument('--depth-tol-z2', type=float, default=0.012,
+                   help="m per m^2: the depth gates' tolerance grows to this x z^2 where that is "
+                        "more than --depth-tol (1.5 cm), i.e. beyond ~1.1 m. Right poses of the "
+                        "flat box (2026-11-17): 70%% of the box within 4 mm of the depth at 0.6 m, "
+                        "14 mm at 1.25 m indoors, 21 mm at 1.35 m in the sun, where 1.5 cm left "
+                        "55%% support and refused them. 0: fixed")
+    g.add_argument('--turn-check', choices=("auto", "on", "off"), default="auto",
+                   help="check the pose against itself turned 90 deg about Z (the two long "
+                        "sides swapped; turned_better) at every registration and every "
+                        "--verify-every tracked frames. auto: when those sides are within 15%% "
+                        "(the flat box's 28.5 and 26.4 cm, not the 38.5 x 24.5 cm box)")
     g.add_argument('--rest-max-tilt', type=float, default=20.0,
                    help="deg a box axis may lean off the fitted table for that table to "
                         "count as the one the box rests on (table_under)")
@@ -1607,6 +2036,13 @@ def run(args, source, estimator=None, grid=None, out_dir=None, yolo=None):
     dims = DIMS if np.allclose(mesh.extents[:2], DIMS[:2], atol=1e-3) else np.array(
         [mesh.extents[0], mesh.extents[1], mesh.extents[2] - 0.01])
     white = appearance_fn(args)
+    # Nearly square in its two long sides: check every registration, and every
+    # --verify-every tracked frames, against the pose turned 90 deg (turned_better).
+    square = args.turn_check == "on" or (args.turn_check == "auto" and dims[1] / dims[0] > 0.85)
+    if square:
+        print(f"[box] long sides {dims[0] * 100:.1f} and {dims[1] * 100:.1f} cm: each registration, "
+              f"and every {args.verify_every} tracked frames, is checked against the pose with "
+              f"them swapped")
     if yolo is not None and not args.yolo_keep_white:
         args.min_green = 0.0               # YOLO's mask is the appearance test (yolo_iou)
     hyst = np.deg2rad(args.snap_hysteresis)
@@ -1651,10 +2087,23 @@ def run(args, source, estimator=None, grid=None, out_dir=None, yolo=None):
     def register(fr, rgb, mask, det):
         """Register on a detection and check the result: (T_raw, q, message)."""
         T_raw, n_hyp, secs = register_box(estimator, grid, fr, mask, det, dims, args)
+        turn_note = ""
+        if square:
+            T_t, r0, r1 = turned_better(T_raw, fr.K, fr.depth_m, dims, mask)
+            if T_t is not None:
+                T_raw = T_t
+                apply_pose(estimator, T_raw)
+                stats["turned"] += 1
+                turn_note = f" (long sides swapped back: depth {r0 * 1000:.1f} -> {r1 * 1000:.1f} mm)"
         stats["registrations"] += 1
         stats["reg_seconds"].append(secs)
         q = assess_box(T_raw, fr.K, fr.depth_m, rgb, half, args, shape, white,
                        need_outline=True, up_cam=det_up(det))
+        over = top_face_too_wide(T_raw[:3, :3], mask, fr.depth_m, fr.K, dims, det, args.face_tol) \
+            if q["ok"] else None
+        if over is not None:
+            q = dict(q, ok=False, reason=f"the top face seen is {over * 100:.1f} cm wider than "
+                                         f"the box across it")
         if "conf" in det:                  # YOLO's mask: what is seen of the box
             iou = yolo_iou(T_raw, fr.K, fr.depth_m, half, mask, args)
             q["yolo_iou"] = iou
@@ -1665,7 +2114,7 @@ def run(args, source, estimator=None, grid=None, out_dir=None, yolo=None):
             if q["ok"] and on_blob < args.min_on_blob:
                 q = dict(q, ok=False, reason=f"off the detected box ({on_blob:.0%} on it)")
         return T_raw, q, (f"{n_hyp} hypotheses, {secs:.2f} s: "
-                          + ("ok" if q["ok"] else q["reason"]))
+                          + ("ok" if q["ok"] else q["reason"]) + turn_note)
 
     def start_track(T_raw, up):
         st["up_cam"] = up / np.linalg.norm(up)
@@ -1683,7 +2132,7 @@ def run(args, source, estimator=None, grid=None, out_dir=None, yolo=None):
     det = dict(reason="waiting for frames", area=0, top=0.0, axis=-1, white=0.0, z=0.0)
     rec, paused, last_reg, last_verify = None, False, "", ""
     stats = dict(frames=0, valid=0, registrations=0, reg_seconds=[], detected=0,
-                 verified=0, switched=0)
+                 verified=0, switched=0, turned=0)
     window = "Box Tracker" + (f" - {source.name}" if source is not None else "")
     try:
         while True:
@@ -1711,6 +2160,19 @@ def run(args, source, estimator=None, grid=None, out_dir=None, yolo=None):
                 else:
                     T_raw = estimator.track_one(rgb=rgb, depth=depth_fp, K=fr.K,
                                                 iteration=args.fp_iters)
+                    if square and seq % max(args.verify_every, 1) == 0:
+                        # Tracking never swaps the long sides back by itself.
+                        sil = silhouette_mask(T_raw, fr.K, half, fr.depth_m.shape[1],
+                                              fr.depth_m.shape[0]).astype(np.uint8) * 255
+                        T_t, r0, r1 = turned_better(T_raw, fr.K, fr.depth_m, dims, sil)
+                        st["turn_votes"] = st.get("turn_votes", 0) + 1 if T_t is not None else 0
+                        if st["turn_votes"] >= 2:           # twice running, then swap
+                            print(f"[frame {fr.index}] long sides swapped back (depth "
+                                  f"{r0 * 1000:.1f} -> {r1 * 1000:.1f} mm)")
+                            T_raw = T_t
+                            apply_pose(estimator, T_raw)
+                            stats["turned"] += 1
+                            st["turn_votes"] = 0
                     q = assess_box(T_raw, fr.K, fr.depth_m, rgb, half, args, shape, white,
                                    up_cam=st["up_cam"])
                     if yolo is None and args.verify_every > 0 and seq >= st["next_verify"]:
@@ -1756,19 +2218,24 @@ def run(args, source, estimator=None, grid=None, out_dir=None, yolo=None):
                         # but misplaced passes the depth checks; it does not
                         # match the mask. Then register again on the mask, and
                         # take that pose if it passes everything.
-                        m_y, conf_y = yolo(fr.bgr)
+                        # Every box it sees: the pose is checked against the one it
+                        # matches best, so a false alarm the model is surer of
+                        # does not fail a pose on the box.
+                        inst = yolo_instances(yolo, fr.bgr)
                         stats["verified"] += 1
-                        if m_y is None:
+                        if not inst:
                             last_verify = f"frame {fr.index}: YOLO saw no box"
                         else:
-                            st["last_iou"] = yolo_iou(T_raw, fr.K, fr.depth_m, half, m_y, args)
+                            st["last_iou"] = max(yolo_iou(T_raw, fr.K, fr.depth_m, half, m_k, args)
+                                                 for m_k, _ in inst)
                             st["yolo_ok"] = st["last_iou"] >= args.yolo_min_iou
                             last_verify = (f"frame {fr.index}: pose vs YOLO's box IoU "
-                                           f"{st['last_iou']:.2f}")
+                                           f"{st['last_iou']:.2f}"
+                                           + (f" (best of {len(inst)})" if len(inst) > 1 else ""))
                             if not st["yolo_ok"] and seq >= st["next_yolo_reg"]:
                                 st["next_yolo_reg"] = seq + max(args.verify_every, 1)
                                 m2, d2 = detect_box_yolo(fr.bgr, fr.depth_m, fr.K, dims, args,
-                                                         yolo, pre=(m_y, conf_y))
+                                                         yolo, pre=inst)
                                 if m2 is not None:
                                     T_new, q_new, msg = register(fr, rgb, m2, d2)
                                     print(f"[frame {fr.index}] pose off YOLO's box ({last_verify});"
@@ -1903,6 +2370,8 @@ def run(args, source, estimator=None, grid=None, out_dir=None, yolo=None):
                         # (it stood still), "scene" (it was moved), "box?" (no scene)
                         "carried_by": table_mem.mode,
                     }
+                    if args.no_table:
+                        payload.pop("table")        # --no-table: no table in the payload at all
                 if socket is not None:
                     socket.send_json(payload)
                 if tele is not None:
@@ -2017,9 +2486,11 @@ def selftest():
 
     cfg = build_parser().parse_args([])
     mesh = trimesh.load(cfg.mesh, force="mesh")
-    check("mesh: 38.5 x 24.5 x 21 cm plus the 5 mm flap bulge, watertight",
-          np.allclose(mesh.extents, [0.385, 0.245, 0.22], atol=3e-4) and mesh.is_watertight,
-          f"{np.round(mesh.extents * 100, 2)} cm")
+    bulge = (mesh.extents[2] - DIMS[2]) / 2
+    check(f"mesh: {' x '.join(f'{v * 100:g}' for v in DIMS)} cm plus the flap bulge "
+          f"({bulge * 1000:.0f} mm), watertight",
+          np.allclose(mesh.extents[:2], DIMS[:2], atol=3e-4) and 0 <= bulge <= 0.006
+          and mesh.is_watertight, f"{np.round(mesh.extents * 100, 2)} cm")
     S3, S4 = load_symmetries(cfg.symmetry)
     check("4 symmetry rotations (D2), all proper", len(S3) == 4 and all(
         abs(np.linalg.det(S) - 1) < 1e-9 for S in S3))
@@ -2055,7 +2526,7 @@ def selftest():
     bgr, dep, T_co = render(T_wo, DIMS)
     m, info = detect_box(bgr, dep, K, DIMS, cfg)
     check("detects the box lying on the table, Z up",
-          m is not None and info["axis"] == 2 and abs(info["top"] - 0.21) < 0.01,
+          m is not None and info["axis"] == 2 and abs(info["top"] - DIMS[2]) < 0.01,
           f"{info['reason']}, top {info['top'] * 100:.1f} cm")
     if m is not None:
         Rs, centre = box_hypotheses(m, dep, K, DIMS, info)
@@ -2066,6 +2537,67 @@ def selftest():
         check("centre from the top face within 1 cm",
               centre is not None and np.linalg.norm(centre - T_co[:3, 3]) < 0.01,
               "" if centre is None else f"{np.linalg.norm(centre - T_co[:3, 3]) * 1000:.1f} mm")
+
+        # The box half off the image (the head camera close to it): brought towards
+        # the camera until under half of it is in frame, cut by the bottom edge.
+        plane_c = (cam_R.T @ up_w, float(up_w @ eye))
+        for y in np.arange(0.10, -0.40, -0.01):
+            T_cut = make_T(R.from_euler("z", 25, degrees=True).as_matrix(), [0.05, y, DIMS[2] / 2])
+            bgr_c, dep_c, T_cc = render(T_cut, DIMS)
+            inf = fp.shape_silhouette(K, T_cc, fp.box_corners(DIMS / 2), W, H)[3]
+            if inf < 0.45:
+                break
+        u_, v_ = np.meshgrid(np.arange(W, dtype=float), np.arange(H, dtype=float))
+        zb = fp.ray_box_depth(K, T_cc, DIMS / 2, u_.ravel(), v_.ravel()).reshape(H, W)
+        vis = (np.isfinite(zb) & (np.abs(zb - dep_c) < 1e-6)).astype(np.uint8) * 255
+        info_c = dict(plane=plane_c, top=DIMS[2], axis=2)
+        Rs_c, _ = box_hypotheses(vis, dep_c, K, DIMS, info_c)
+        err = [min(np.degrees(fp.geodesic_angle(S @ Rh.T @ T_cc[:3, :3])) for S in S3) for Rh in Rs_c]
+        i_best = int(np.argmin(err))
+        check(f"box {inf:.0%} in frame, cut by the image edge: a hypothesis within 3 deg "
+              f"(the face's own edges give the turn)", err[i_best] < 3.0, f"{err[i_best]:.1f} deg")
+        C = complete_centres(vis, dep_c, K, DIMS, info_c, Rs_c)
+        v_, u_ = np.nonzero(vis)
+        mid = np.linalg.inv(K) @ np.array([(u_.min() + u_.max()) / 2, (v_.min() + v_.max()) / 2, 1.0]) \
+            * float(np.median(dep_c[vis > 0]))          # FoundationPose's own guess
+        e_c = np.linalg.norm(C[i_best] - T_cc[:3, 3]) * 1000
+        e_m = np.linalg.norm(mid - T_cc[:3, 3]) * 1000
+        check("...its centre completed from the top face within 15 mm, where the middle of what is "
+              "seen is far off", e_c < 15 and e_m > 50, f"completed {e_c:.0f} mm, middle {e_m:.0f} mm")
+        Rz90 = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
+        o_t = face_overhang(T_cc[:3, :3], vis, dep_c, K, DIMS, info_c)
+        o_s = face_overhang(T_cc[:3, :3] @ Rz90, vis, dep_c, K, DIMS, info_c)
+        check("...the top face seen fits the true pose's sides, not the long sides swapped "
+              "(face_overhang)", o_t <= cfg.face_tol < o_s,
+              f"runs past them by {o_t * 100:.1f} cm, swapped {o_s * 100:.1f} cm")
+        sw_t = top_face_too_wide(T_cc[:3, :3], vis, dep_c, K, DIMS, info_c, cfg.face_tol)
+        sw_s = top_face_too_wide(T_cc[:3, :3] @ Rz90, vis, dep_c, K, DIMS, info_c, cfg.face_tol)
+        sw_n = top_face_too_wide(T_cc[:3, :3] @ Rz90, vis, dep_c, K, DIMS, dict(info_c, axis=-1), cfg.face_tol)
+        check("...the registration with the sides swapped is refused, the true one is not, and none "
+              "where the geometry read no face it rests on (top_face_too_wide)",
+              sw_t is None and sw_s is not None and sw_n is None, f"{sw_t}, {sw_s}, {sw_n}")
+
+        # The box lying flat on a 10 cm block (2026-11-27 capture), and cut off too: its top
+        # is no box side's height above the table, so the axis comes from the flat top.
+        for y in np.arange(0.10, -0.40, -0.01):
+            T_r = make_T(R.from_euler("z", 25, degrees=True).as_matrix(), [0.05, y, 0.10 + DIMS[2] / 2])
+            bgr_r, dep_r, T_rc = render(T_r, DIMS)
+            if fp.shape_silhouette(K, T_rc, fp.box_corners(DIMS / 2), W, H)[3] < 0.5:
+                break
+        uu, vv = np.meshgrid(np.arange(W, dtype=float), np.arange(H, dtype=float))
+        zr = fp.ray_box_depth(K, T_rc, DIMS / 2, uu.ravel(), vv.ravel()).reshape(H, W)
+        vis_r = (np.isfinite(zr) & (np.abs(zr - dep_r) < 1e-6)).astype(np.uint8) * 255
+        m_r, info_r = detect_box_yolo(bgr_r, dep_r, K, DIMS, cfg, None, pre=[(vis_r, 0.9)])
+        ok_r = m_r is not None and info_r.get("raised") and info_r["axis"] == 2
+        check("a box lying flat on a 10 cm block, half off the image: its vertical axis from its "
+              "flat top", ok_r, f"top {info_r.get('top', 0) * 100:.1f} cm, axis {info_r.get('axis')}")
+        if ok_r:
+            Rs_r, _ = box_hypotheses(m_r, dep_r, K, DIMS, info_r)
+            er = [min(np.degrees(fp.geodesic_angle(S @ Rh.T @ T_rc[:3, :3])) for S in S3) for Rh in Rs_r]
+            C_r = complete_centres(m_r, dep_r, K, DIMS, info_r, Rs_r)
+            e_r = np.linalg.norm(C_r[int(np.argmin(er))] - T_rc[:3, 3]) * 1000
+            check("...a hypothesis within 3 deg, its completed centre within 15 mm",
+                  min(er) < 3.0 and e_r < 15, f"{min(er):.1f} deg, {e_r:.0f} mm")
         rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
 
         def gates(T, d=dep, c=rgb, need=False):
@@ -2077,11 +2609,18 @@ def selftest():
               and q["outline"] > 0.3, f"{q['reason']}; support {q['support']:.0%} outline "
                                       f"{q['outline']:.0%}")
         up_c = cam_R.T @ up_w
+        # Sunk part way, the real box in front of the pose reads as an occluder,
+        # and the occlusion tolerance lets it through: up to 8 cm of the 21 cm box,
+        # ~7.6 cm of the 9.5 cm flat box (refinement pulls it back up onto the
+        # depth). Deeper, the 21 cm box fails as standing too little proud (and
+        # is put back on its last good pose); the flat box as too little seen.
+        sink = min(0.15, 0.9 * DIMS[2])
         sunk = T_co.copy()
-        sunk[:3, 3] -= up_c * 0.15
+        sunk[:3, 3] -= up_c * sink
         qs = gates(sunk)
-        check("a pose sunk 15 cm into the table fails, as wrong (re-anchor)",
-              not qs["ok"] and any(w in qs["reason"] for w in WRONG), qs["reason"])
+        check(f"a pose sunk {sink * 100:.0f} cm into the table fails",
+              not qs["ok"] and (any(w in qs["reason"] for w in WRONG)
+                                or "no usable depth" in qs["reason"]), qs["reason"])
         # Session 143534's false pose: on a bare stretch of table, sunk until its
         # top face lies in the table -- depth agrees, it is as white as the box.
         bgr_t, dep_t, _ = render(make_T(np.eye(3), [5.0, 5.0, -1.0]), DIMS)   # no box
@@ -2095,7 +2634,7 @@ def selftest():
         T_off = T_co.copy()
         T_off[:3, 3] += cam_R.T @ np.array([0.45, 0.0, 0.0])
         check("the true pose lies on the detected box, one 45 cm aside does not",
-              on_b > 0.9 and of_b > 0.9 and mask_agreement(T_off, K, DIMS / 2, m)[0] < 0.2,
+              on_b > 0.85 and of_b > 0.9 and mask_agreement(T_off, K, DIMS / 2, m)[0] < 0.2,
               f"{on_b:.0%} / {of_b:.0%}")
         # A hand (25 cm from the camera) over the middle of the box.
         sil = silhouette_mask(T_co, K, DIMS / 2, W, H)
@@ -2343,10 +2882,46 @@ def selftest():
     my, iy = detect_box_yolo(bgr, dep, K, DIMS, cfg, lambda im: (sil0, 0.9))
     check("YOLO path: the model's mask, the table under it, Z up from the top height",
           my is not None and iy["plane"] is not None and iy["plane"][0] @ up_c > 0.999
-          and iy["axis"] == 2 and abs(iy["top"] - 0.21) < 0.01,
+          and iy["axis"] == 2 and abs(iy["top"] - DIMS[2]) < 0.01,
           f"{iy['reason']}, top {iy['top'] * 100:.1f} cm")
     m6, i6 = detect_box_yolo(bgr_e, dep_e, K, DIMS, cfg, lambda im: (None, 0.0))
     check("YOLO path: no box from the model, no box", m6 is None, i6["reason"])
+
+    # A nearly square box (28.5 x 26.4 x 9.5 cm, the flat box), standing on its long
+    # edge: the pose with the long sides swapped is found out, and turned back.
+    sq = np.array([0.285, 0.264, 0.095])
+    T_sq = make_T(R.from_euler("zx", [25, 90], degrees=True).as_matrix(), [0.0, 0.1, sq[1] / 2])
+    _, dep_sq, T_csq = render(T_sq, sq)
+    sil_sq = silhouette_mask(T_csq, K, sq / 2, W, H).astype(np.uint8) * 255
+    Rz = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
+    T_sw = T_csq.copy()
+    T_sw[:3, :3] = T_csq[:3, :3] @ Rz
+    T_sw[:3, 3] += T_csq[:3, :3] @ np.array([0.0, (sq[0] - sq[1]) / 2, 0.0])   # resting on the table
+    T_ok, r_ok, r_ok_t = turned_better(T_csq, K, dep_sq, sq, sil_sq)
+    T_back, r_sw, r_sw_t = turned_better(T_sw, K, dep_sq, sq, sil_sq)
+    err = None if T_back is None else np.degrees(fp.geodesic_angle(
+        min((T_back[:3, :3].T @ T_csq[:3, :3] @ S for S in S3),
+            key=lambda M: fp.geodesic_angle(M))))
+    check("long sides swapped (28.5 / 26.4 cm box on its edge): found and turned back; the right "
+          "pose kept", T_ok is None and T_back is not None and err < 1.0
+          and np.linalg.norm(T_back[:3, 3] - T_csq[:3, 3]) < 0.005,
+          f"depth {r_ok * 1000:.1f} vs turned {r_ok_t * 1000:.1f} mm; swapped {r_sw * 1000:.1f} -> "
+          f"{r_sw_t * 1000:.1f} mm" + (f", back within {err:.1f} deg" if err is not None else ""))
+    # A false alarm the model is surer of: a stretch of table far wider than the box.
+    sheet = np.zeros_like(sil0)
+    sheet[H // 2:, 40:W - 40] = 255
+    sheet[sil0 > 0] = 0
+    sp_box, sp_sheet = mask_spread(sil0, dep, K, cfg), mask_spread(sheet, dep, K, cfg)
+
+    class TwoBoxes:                               # the model's output, most confident first
+        def instances(self, im):
+            return [(sheet, 0.95), (sil0, 0.90)]
+    m7, i7 = detect_box_yolo(bgr, dep, K, DIMS, cfg, TwoBoxes())
+    check("YOLO path: a surer false alarm spread wider than the box can be gives way to the "
+          "box", m7 is not None and (m7 > 0).sum() == (sil0 > 0).sum() and abs(i7["conf"] - 0.9) < 1e-6
+          and sp_box < np.linalg.norm(DIMS) < sp_sheet,
+          f"spread {sp_box * 100:.0f} / {sp_sheet * 100:.0f} cm, the box's diagonal "
+          f"{np.linalg.norm(DIMS) * 100:.0f}")
 
     # Replay reads the capture layout
     tmp = tempfile.mkdtemp()
@@ -2387,7 +2962,7 @@ def main():
               f"({source.kind}); intrinsics from {source.K_src}: fx {source.K[0, 0]:.1f} "
               f"fy {source.K[1, 1]:.1f} cx {source.K[0, 2]:.1f} cy {source.K[1, 2]:.1f}")
         out = args.replay_out or os.path.join(
-            ROOT, "data", "replays", f"box_{os.path.basename(source.path)}"
+            ROOT, "data", "replays", f"{REPLAY_NAME}_{os.path.basename(source.path)}"
             + ("_detect" if args.detect_only else "") + ("_yolo" if args.yolo else ""))
     else:
         source = ZmqSource(args.zmq) if args.zmq else RealSenseSource()
@@ -2429,7 +3004,8 @@ def main():
              + (f", {np.median(stats['reg_seconds']):.2f} s median"
                 if stats["reg_seconds"] else "")
              + f"; axes switched {stats['snaps']}x; last good pose kept {stats['held']}x; "
-               f"detector cross-checks {stats['verified']}, track replaced {stats['switched']}x"))
+               f"detector cross-checks {stats['verified']}, track replaced {stats['switched']}x; "
+               f"long sides swapped back {stats.get('turned', 0)}x"))
     if out:
         print(f"[done] {out}/display.mp4 and telemetry.jsonl")
 

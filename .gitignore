@@ -18,6 +18,7 @@ third_party/*
 !third_party/FoundationPose/
 third_party/FoundationPose/*
 !third_party/FoundationPose/fp_realsense_*.py
+!third_party/FoundationPose/fp_headcam_*.py
 !third_party/FoundationPose/live_fp_client.py
 assets/_unitree_ros/
 assets/liner-fixture/
@@ -63,3 +64,9 @@ docs/
 # on demand from the URDF and the perception assets, so never committed.
 sim/place_scene/
 sim/payload/
+sim/approach_scene/
+sim/curobo/
+data/approach_trials_curobo/
+
+# MuJoCo's own error log, written wherever a script was run from
+MUJOCO_LOG.TXT
