@@ -4,6 +4,9 @@ Build the FoundationPose assets for the white cardboard box.
 
     ~/miniforge3/envs/tv/bin/python perception/make_box_assets.py
     ~/miniforge3/envs/tv/bin/python perception/make_box_assets.py --dims 0.39 0.245 0.21
+    # the flat box (fp_realsense_flat_box.py):
+    ~/miniforge3/envs/tv/bin/python perception/make_box_assets.py --dims 0.285 0.264 0.095 \
+        --bulge 0.002 --rgb 136 130 127 --name flat_box_285x264x95
 
 Writes:
     perception/assets/box_385x245x210.ply                metres, vertex colours
@@ -102,7 +105,10 @@ def main():
     p.add_argument("--bulge", type=float, default=0.005,
                    help="metres the +-Z (flap) faces rise at their centre")
     p.add_argument("--name", default=None, help="asset name (default box_<mm>x<mm>x<mm>)")
+    p.add_argument("--rgb", type=int, nargs=3, default=list(RGB),
+                   help="the box's colour (default: the 38.5 cm box's, measured)")
     a = p.parse_args()
+    rgb = tuple(a.rgb)
 
     dims = np.asarray(a.dims, float)
     assert dims[0] >= dims[1] >= dims[2], "give the dimensions long side first"
@@ -121,14 +127,14 @@ def main():
         assert d < 1e-9, f"symmetry {np.diag(S[:3, :3])} moves the mesh by {d}"
 
     m.visual = trimesh.visual.ColorVisuals(
-        m, vertex_colors=np.tile(np.array([*RGB, 255], np.uint8), (len(m.vertices), 1)))
+        m, vertex_colors=np.tile(np.array([*rgb, 255], np.uint8), (len(m.vertices), 1)))
     OUT.mkdir(parents=True, exist_ok=True)
     ply = OUT / f"{name}.ply"
     m.export(ply)
     np.save(OUT / f"{name}_symmetry_tfs.npy", syms)
     print(f"{ply.relative_to(ROOT)}: {np.round(dims * 100, 2)} cm, flap faces bulge "
           f"{a.bulge * 1000:.1f} mm, {len(m.vertices)} verts, watertight, "
-          f"#{RGB[0]:02x}{RGB[1]:02x}{RGB[2]:02x}")
+          f"#{rgb[0]:02x}{rgb[1]:02x}{rgb[2]:02x}")
     print(f"{(OUT / f'{name}_symmetry_tfs.npy').relative_to(ROOT)}: {len(syms)} rotations (D2)")
 
 

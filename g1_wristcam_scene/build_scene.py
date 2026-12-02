@@ -20,6 +20,7 @@ Free objects on the table (body frame = part centre, part axis = local z):
   hex_rod             black ABS hexagonal rod, lying on a flat face, in front of the right gripper
   tube                green PLA hollow cylinder, standing on its end, in front of the left gripper
 """
+import os
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -254,9 +255,15 @@ def load_robot():
     return mujoco.MjSpec.from_string(txt)
 
 
-def build():
+def make_robot_spec(modelname, wrist_cams=("right", "left")):
+    """The robot half of a scene: the G1 + Dex1 welded at PELVIS_Z with position
+    servos, coupled fingers, a TCP site on each gripper and the hand-eye
+    calibrated D405 on the wrists named in wrist_cams, plus the physics and
+    visual options. g1_tibial_scene/build_scene.py builds on this too (with its
+    own camera), so a change here (gains, hand-eye) reaches both scenes.
+    Returns (spec, cam_T) with cam_T[side] the optical frame in {side}_dex1_base_link."""
     spec = load_robot()
-    spec.modelname = "g1_dex1_wristcam"
+    spec.modelname = modelname
     spec.option.timestep = 0.002
     spec.option.integrator = mujoco.mjtIntegrator.mjINT_IMPLICITFAST
     # Elliptic cones with a high impratio make friction stiff enough to hold a
@@ -315,29 +322,43 @@ def build():
         gripper = spec.body(f"{side}_dex1_base_link")
         gripper.add_site(name=f"{side}_tcp", pos=[OFFSET_X, 0, 0], size=[0.004], group=4,
                          rgba=[1, 0.2, 0.2, 1])
-
+        if side not in wrist_cams:
+            continue
         T_cam, drift = T_base_cam_optical(T_TCP_CAM[side])
         cam_T[side] = T_cam
-        cam_body = gripper.add_body(name=f"{side}_wrist_cam_optical", pos=T_cam[:3, 3],
-                                    quat=mat2quat(T_cam[:3, :3]))
-        cam_body.gravcomp = 1.0
-        cam_body.add_site(name=f"{side}_wrist_cam_optical", size=[0.003], group=4,
-                          rgba=[0.2, 0.4, 1, 1])
-        cam_body.add_geom(name=f"{side}_d405_housing", type=mujoco.mjtGeom.mjGEOM_BOX,
-                          size=[s / 2 for s in D405_SIZE],
-                          pos=[0, 0, -D405_SIZE[2] / 2 - 0.001],
-                          contype=0, conaffinity=0, group=2, mass=0,
-                          rgba=[0.15, 0.15, 0.17, 1])
-        cam = cam_body.add_camera(name=f"{side}_wrist_cam", quat=[0, 1, 0, 0])
-        cam.resolution = [CAM_WIDTH, CAM_HEIGHT]
-        cam.sensor_size = [CAM_WIDTH * CAM_PIXEL_PITCH, CAM_HEIGHT * CAM_PIXEL_PITCH]
-        cam.focal_pixel = [CAM_FX, CAM_FY]
-        # MuJoCo's principal offset is measured from the image centre with the opposite
-        # sign to OpenCV's (cx, cy), and its pixel centres sit at +0.5. Checked by
-        # rendering markers: they land within 0.2 px of K @ p.
-        cam.principal_pixel = [CAM_WIDTH / 2 - CAM_CX - 0.5, CAM_HEIGHT / 2 - CAM_CY - 0.5]
+        add_d405(gripper, f"{side}_wrist_cam", f"{side}_d405_housing", T_cam)
+    return spec, cam_T
 
-    # Environment.
+
+def add_d405(parent, cam_name, housing_name, T_parent_optical):
+    """A D405 rigid on `parent`, its OpenCV optical frame (+Z forward, +X right,
+    +Y down) at T_parent_optical. Adds body and site {cam_name}_optical, the
+    housing box drawn behind the optical centre, and the camera {cam_name} with
+    the real colour intrinsics."""
+    cam_body = parent.add_body(name=f"{cam_name}_optical", pos=T_parent_optical[:3, 3],
+                               quat=mat2quat(T_parent_optical[:3, :3]))
+    cam_body.gravcomp = 1.0
+    cam_body.add_site(name=f"{cam_name}_optical", size=[0.003], group=4,
+                      rgba=[0.2, 0.4, 1, 1])
+    cam_body.add_geom(name=housing_name, type=mujoco.mjtGeom.mjGEOM_BOX,
+                      size=[s / 2 for s in D405_SIZE],
+                      pos=[0, 0, -D405_SIZE[2] / 2 - 0.001],
+                      contype=0, conaffinity=0, group=2, mass=0,
+                      rgba=[0.15, 0.15, 0.17, 1])
+    # MuJoCo cameras look along -Z with +Y up: 180 deg about X from the optical frame.
+    cam = cam_body.add_camera(name=cam_name, quat=[0, 1, 0, 0])
+    cam.resolution = [CAM_WIDTH, CAM_HEIGHT]
+    cam.sensor_size = [CAM_WIDTH * CAM_PIXEL_PITCH, CAM_HEIGHT * CAM_PIXEL_PITCH]
+    cam.focal_pixel = [CAM_FX, CAM_FY]
+    # MuJoCo's principal offset is measured from the image centre with the opposite
+    # sign to OpenCV's (cx, cy), and its pixel centres sit at +0.5. Checked by
+    # rendering markers: they land within 0.2 px of K @ p.
+    cam.principal_pixel = [CAM_WIDTH / 2 - CAM_CX - 0.5, CAM_HEIGHT / 2 - CAM_CY - 0.5]
+    return cam_body
+
+
+def add_environment(spec):
+    """Floor, lights and the table (top at TABLE_TOP_Z, near edge at TABLE_NEAR_X)."""
     spec.add_texture(name="skybox", type=mujoco.mjtTexture.mjTEXTURE_SKYBOX,
                      builtin=mujoco.mjtBuiltin.mjBUILTIN_GRADIENT,
                      rgb1=[0.3, 0.5, 0.7], rgb2=[0, 0, 0], width=512, height=3072)
@@ -375,31 +396,48 @@ def build():
                        material="table_leg")
     table.add_site(name="table_top_center", pos=[0, 0, 0], size=[0.005], group=4)
 
-    rod_mass = add_hex_rod(spec, HEX_ROD)
-    tube_mass = add_tube(spec, TUBE)
 
-    # "home": robot at the all-zero configuration view_camera.py visualises,
-    # objects at their initial poses on the table.
-    model = spec.compile()
+def robot_home_qpos(model):
+    """qpos0 with every robot joint at zero (the configuration view_camera.py
+    visualises) and every free body where it was placed."""
     robot_dofs = np.zeros(model.nq, bool)
     for j in range(model.njnt):
         if model.jnt_type[j] != mujoco.mjtJoint.mjJNT_FREE:
             robot_dofs[model.jnt_qposadr[j]] = True
     qpos = model.qpos0.copy()
     qpos[robot_dofs] = 0.0
-    spec.add_key(name="home", qpos=qpos, ctrl=np.zeros(model.nu))
+    return qpos
+
+
+def write_xml(spec, out_xml, header, meshdir=MESH_DIR):
+    """Save the spec with meshdir made relative to out_xml, so the scene file moves with the repo."""
+    xml = spec.to_xml()
+    rel_meshdir = Path(os.path.relpath(meshdir, out_xml.parent))
+    xml = xml.replace(f'meshdir="{meshdir}/"', f'meshdir="{rel_meshdir}/"')
+    xml = xml.replace(f'meshdir="{meshdir}"', f'meshdir="{rel_meshdir}"')
+    out_xml.write_text(header + xml)
+
+
+def build():
+    spec, cam_T = make_robot_spec("g1_dex1_wristcam")
+    add_environment(spec)
+
+    rod_mass = add_hex_rod(spec, HEX_ROD)
+    tube_mass = add_tube(spec, TUBE)
+
+    # "home": robot at the all-zero configuration view_camera.py visualises,
+    # objects at their initial poses on the table.
+    model = spec.compile()
+    spec.add_key(name="home", qpos=robot_home_qpos(model), ctrl=np.zeros(model.nu))
     model = spec.compile()
 
-    xml = spec.to_xml()
-    rel_meshdir = Path("..") / MESH_DIR.relative_to(REPO)
-    xml = xml.replace(f'meshdir="{MESH_DIR}/"', f'meshdir="{rel_meshdir}/"')
-    xml = xml.replace(f'meshdir="{MESH_DIR}"', f'meshdir="{rel_meshdir}"')
     header = ("<!-- Generated by build_scene.py from "
               f"{URDF.relative_to(REPO)} and the hand-eye result in view_camera.py.\n"
               "     Do not edit by hand; change build_scene.py and re-run it. -->\n")
-    OUT_XML.write_text(header + xml)
+    write_xml(spec, OUT_XML, header)
     print(f"Wrote {OUT_XML.relative_to(REPO)}  (nq={model.nq}, nu={model.nu}, "
           f"ncam={model.ncam})")
+    drift = T_base_cam_optical(T_TCP_CAM["left"])[1]
     print(f"T_tcp_cam rotation re-orthonormalised (moved {drift:.4f} deg)")
     print(f"hex_rod {HEX_ROD['material']} {rod_mass * 1000:.2f} g, "
           f"tube {TUBE['material']} {tube_mass * 1000:.2f} g")

@@ -220,6 +220,27 @@ RETREAT_ROT_DEG = 15.0         # ...and the rotation error that abandons it
 # gate in place; with that gate removed there is no equivalent bound, which is
 # why --stop-at-standoff exists and why the lateral reading is still printed.
 STANDOFF_TIMEOUT_S = 15.0      # give up aligning rather than grind forever
+# --- what the three "give up" limits actually measure ------------------------
+# STANDOFF_TIMEOUT_S, INSERT_TIMEOUT_S and PLACE_TIMEOUT_S used to be wall-clock
+# time since the phase began. The 2026-11-27 14:52 pick showed what is wrong
+# with that: it was cut off at 15 s, 80 mm from the standoff and closing at
+# 29 mm/s. Of those 15 s the tracker had been silent for 5.4 (two 2.7 s pauses,
+# the servo correctly holding still through both), and the arm had started
+# fully straight, so the first second moved the hand 3 mm. Replayed on the IK
+# model with no pauses it reaches the standoff in 6.6 s.
+#
+# So a limit now counts only time spent servoing on a live pose, and it can
+# only fire once the error has also stopped improving. An arm that is still
+# closing is never cut off; one that is stuck still gets told so after the same
+# 15-20 s it always did. PHASE_HARD_CAP_S is wall-clock and unconditional, so
+# nothing can run on indefinitely.
+PROGRESS_MIN_M = 0.003         # "improving" = the error got at least this much better
+PROGRESS_WINDOW_S = 5.0        # ...within this much live servo time
+PHASE_HARD_CAP_S = 60.0
+# Rotation counts as progress too: far out the hand turns before it travels
+# (that 14:52 pick took 9 deg off in its first second and 3 mm). A radian is
+# worth the camera-to-plate range, which is what it costs the camera to swing.
+PROGRESS_ROT_M_PER_RAD = 0.13
 V_MAX = 0.04  # 4 cm/s for safe debugging
 W_MAX = 0.25  # rad/s
 
@@ -385,7 +406,13 @@ FF_SLEW_NM_PER_S = 2.0
 # DEX1_SPEED = 3.0 rad/s, which is the same rate their script uses, so one
 # command IS a smooth close.
 GRASP_GAP_MM = 73.4
-GRASP_TOL_MM = 1.5             # close enough to call it gripped
+# "Gripped" is NOT "the jaws reached GRASP_GAP_MM". It was, to within 1.5 mm,
+# and on 2026-11-27 three picks in a row closed onto the plate, stopped at
+# 75.2, 75.2 and 75.4 mm -- on the plate, which is what stopped them -- missed
+# that window by 0.3-0.5 mm, waited out the full 5 s and reported a failure
+# with the plate held. The jaws stop where the plate is, not where they were
+# sent. So gripped now means what follow_grip() already takes it to mean for
+# the gravity model: stopped inside PLATE_GRIP_GAP_MM, for GRIP_DEBOUNCE_S.
 GRASP_TIMEOUT_S = 5.0          # the jaws stalling early is a result, not a hang
 
 # --- damping the endgame of both VS phases -----------------------------------
@@ -446,7 +473,97 @@ MOTION_KEYS = {"w": (0, +1), "s": (0, -1), "a": (1, +1), "d": (1, -1), "q": (2, 
 MAX_TILT = np.deg2rad(89.5)
 LIMIT_WARN = 0.2                                              
 R_MJ2CV = np.diag([1.0, -1.0, -1.0])
-TRACK_WARN, TRACK_ABORT, TRACK_ABORT_S = 0.25, 0.5, 0.5     
+TRACK_WARN, TRACK_ABORT, TRACK_ABORT_S = 0.25, 0.5, 0.5
+
+# --- the elbow against the torso (2026-11-27 14:54 place) ---------------------
+# The hole was well inside reach (464 mm from the shoulder). The IK took the
+# hand to it by rolling the shoulder inwards, and the UPPER ARM met the torso
+# 6.1 s in. The IK never knew: its collision pairs were the forearm, wrist and
+# gripper against the torso and legs, and the upper arm was in neither list.
+# What followed, from the telemetry:
+#
+#     shoulder roll   fell 12 deg behind its command  = ~20 Nm into the torso
+#     shoulder pitch  wound up to 9.4 deg             = ~16 Nm
+#     14.8 s          the pitch let go: the hand dropped 39 mm in 0.4 s, at up
+#                     to 187 mm/s against a 40 mm/s cap
+#
+# Replayed on the IK model the upper arm ends 35 mm INSIDE the torso -- and
+# 34 mm with the posture task as it was before 2026-11-27, so posture tracking
+# is not what caused it. With the upper arm in the collision check the same
+# place finishes in the same time (hover 5.8 s, inserted 15.0 s) with the arm
+# held off the body, as do the other seven picks and places of that session,
+# with no IK failures. A pick that SUCCEEDED the same afternoon had passed
+# 3.6 mm from the torso, so this was a matter of time.
+#
+# 20 mm rather than the hand's 5: the real arm sits 1-3 deg off its command at
+# the shoulder, which is up to 10 mm at the elbow. A pose that STARTS inside
+# the margin is not pushed out -- mink only forbids getting closer -- so this
+# cannot jolt an arm that is already resting near the body.
+UPPER_ARM_CLEAR_M = 0.020
+
+# ...and nothing reacted to a joint held 12 deg from its command for 14 s. The
+# only guard was TRACK_ABORT at 0.5 rad, which is 28.6 deg, and its response
+# was to leave the loop -- which in debug mode stops the motor commands and
+# drops the arm. So: a joint that stays this far from its command is pushing on
+# something. Stop servoing, move the COMMAND back onto the arm (the same
+# re-sync start-up does, so the push is released and the arm is held where it
+# is), and hand back to teleop. Normal tracking here is 1-3 deg with gravity
+# compensation on; without it the arm droops 6-7 deg by itself, hence the
+# second number. TRACK_ABORT now does the same thing instead of exiting.
+PUSH_LIMIT_DEG = 6.0
+PUSH_LIMIT_NO_FF_DEG = 12.0
+PUSH_HOLD_S = 0.5
+# The first three times the guard fired on the robot (2026-11-27 15:53) it was
+# not the arm against the body at all. Each time it was the WRIST YAW being
+# driven towards the model's limit of -92.5 deg and the real joint not going:
+#
+#     commanded  -91.0   -92.5   -92.3 deg
+#     measured   -82.2   -83.9   -85.6 deg   (never below -77 in any earlier log)
+#
+# The real joint runs out of travel 7-10 deg before the model says it should.
+# Stopping was right; saying "pressing on its own body" was not, and it sends
+# the operator looking for a contact that is not there. So a joint that will
+# not follow AND sits this close to the limit it is being driven towards is
+# reported as what it is. (In the elbow-against-torso case the stalled joint
+# was 84 deg from its limit, so the two do not get confused.)
+END_STOP_NEAR_DEG = 15.0
+
+
+def at_end_stop(q_meas, q_cmd, lo, hi):
+    """
+    Is a joint that is not following its command sitting at the end of its
+    travel? Returns (verdict, the limit it is being driven towards), in rad.
+    """
+    limit = hi if q_cmd > q_meas else lo
+    return bool(abs(limit - q_meas) <= np.radians(END_STOP_NEAR_DEG)), float(limit)
+
+# --- the control loop's own rate ---------------------------------------------
+# servo_step integrates core.dt per CYCLE, so the hand moves at (real rate /
+# --rate) of the speed it was asked for, and the place descent ramp slows the
+# same way. Over every run with a battery record: charging, 157-173 cycles/s;
+# on battery, 95-107 -- with 40% of the time in cycles of 15-40 ms and the
+# tracker at half its pose rate as well. The descent set to 6 mm/s ran at
+# 3.5 mm/s plugged in and 1.9 mm/s on battery. Both "slow and jerky" sessions
+# on record (2026-11-21, 2026-11-27 afternoon) were on battery, so say so
+# while it is happening.
+LOOP_WARN_FRACTION = 0.70      # of --rate: 140 cycles/s at the default 200
+
+
+def on_battery(root="/sys/class/power_supply"):
+    """True / False / None (cannot tell): is this machine running off its battery?"""
+    try:
+        states = []
+        for p in Path(root).glob("*"):
+            if (p / "type").read_text().strip() != "Battery":
+                continue
+            scope = p / "scope"                 # "Device" = a mouse or headset
+            if scope.exists() and scope.read_text().strip() == "Device":
+                continue
+            states.append((p / "status").read_text().strip())
+        return any(s == "Discharging" for s in states) if states else None
+    except OSError:
+        return None
+
 
 MOTOR_KP = [150,150,150,200,40,40, 150,150,150,200,40,40, 250,250,250,
             100,100,40,40,20,20,20, 100,100,40,40,20,20,20]
@@ -603,7 +720,7 @@ def pose(xpos, xmat):
 class TeleopCore:
     def __init__(self, xml=XML, arm="right", rate_hz=200.0, lin_speed=0.03, ang_speed_deg=20.0, step_lin=0.005,
                  step_ang_deg=2.0, hold_delay=0.30, leash_lin=0.04, leash_ang_deg=15.0, max_joint_vel=1.5,
-                 virtual_scene=True):
+                 virtual_scene=True, upper_arm_clear=UPPER_ARM_CLEAR_M):
         m = self.model = mujoco.MjModel.from_xml_path(str(xml))
         self.arm, self.arm_joints = arm, arm_joint_names(arm)
         self.tcp_site = f"{arm}_tcp"
@@ -638,8 +755,11 @@ class TeleopCore:
         self.posture.set_target_from_configuration(self.cfg)
         self.constraints = [mink.DofFreezingTask(m, dof_indices=[i for i in range(m.nv) if i not in arm_dofs])]
 
-        self.hand_geoms = subtree_geoms(m, f"{arm}_elbow_link")          
-        self.robot_geoms = body_geoms(m, TORSO_BODIES + LEG_BODIES)       
+        self.hand_geoms = subtree_geoms(m, f"{arm}_elbow_link")
+        self.robot_geoms = body_geoms(m, TORSO_BODIES + LEG_BODIES)
+        # The upper arm is the link ABOVE the elbow, so it is not in the
+        # subtree above and was never checked -- see UPPER_ARM_CLEAR_M.
+        self.upper_geoms = body_geoms(m, [f"{arm}_shoulder_yaw_link"])
         self.table_geom = m.geom("table").id
         pairs = [(self.hand_geoms, self.robot_geoms)]
         if virtual_scene:
@@ -652,6 +772,13 @@ class TeleopCore:
                        mink.VelocityLimit(m, {j: max_joint_vel for j in self.arm_joints}),
                        mink.CollisionAvoidanceLimit(m, geom_pairs=pairs, minimum_distance_from_collisions=0.005,
                                                     collision_detection_distance=0.05)]
+        # A second limit rather than one more pair in the first, because the
+        # margin is different: a limit has one minimum distance for all its pairs.
+        if upper_arm_clear and self.upper_geoms:
+            self.limits.append(mink.CollisionAvoidanceLimit(
+                m, geom_pairs=[(self.upper_geoms, self.robot_geoms)],
+                minimum_distance_from_collisions=upper_arm_clear,
+                collision_detection_distance=upper_arm_clear + 0.05))
         self.target_mocap = m.body("tcp_target").mocapid[0]
         self.grip_q = float(self.data.qpos[self.finger_qadr[0]])
         self.ik_failures = 0
@@ -687,8 +814,10 @@ class TeleopCore:
     def min_body_distance(self, data=None):
         d = self.data if data is None else data
         fromto = np.zeros(6)
+        # The upper arm too, so the "body" figure in the status line is the
+        # nearest any part of the arm is to the body, elbow included.
         dist, g = min((mujoco.mj_geomDistance(self.model, d, h, o, 0.5, fromto), o)
-                      for h in self.hand_geoms for o in self.robot_geoms)
+                      for h in self.hand_geoms + self.upper_geoms for o in self.robot_geoms)
         return dist, self.model.body(self.model.geom_bodyid[g]).name
 
     def min_hand_table_distance(self):
@@ -1109,15 +1238,289 @@ def shape_descent(V_cam, T_cam_stem, z_hole_cam, lat_gain, rot_gain):
     return adjoint_se3(T_cam_stem) @ V                        # stem tip -> camera
 
 
-def servo_step(core, Ad_tcp_cam, V_cam):
+def servo_step(core, Ad_tcp_cam, V_cam, track_posture=True):
     """
     One servo iteration: camera twist -> TCP twist -> IK. Shared by the pick and
     the place so the two cannot drift apart in how they drive the arm.
+
+    track_posture re-anchors the IK's posture task on the CURRENT configuration
+    before every solve, so while servoing that task only damps and never pulls.
+
+    It used to pull, and that was the cause of the place that "kept trying".
+    The posture target was only ever reset at start-up and when a servo episode
+    ENDED, never when 'y' or 'f' started one, so after any teleop in between
+    the IK was still hauling the joints back towards wherever the previous
+    episode had finished. A posture task is meant to act in the null space,
+    but with a 1e-3 cost against 1e-3 of solver damping some of it leaks into
+    hand motion. Measured by replaying data/debug_vs/vs_telemetry_20261127_
+    112750.jsonl through this same IK:
+
+        place attempt 3, at the mouth, posture target 46 deg away on the elbow
+        and 51 deg on the wrist yaw (the stretched-out pose attempt 2 ended in)
+
+            hand drift with ZERO commanded twist      1.9 mm/s, sideways
+            steady stem offset measured in that hold  2.58 mm, same direction
+
+    1.9 mm/s against the damped endgame gain there (3.0 x 0.25 = 0.75 /s)
+    predicts 2.5 mm. The mouth gate is 1.5 mm, so it could only time out, climb
+    back to the hover and come down into the same offset -- five times. The
+    attempt that went in first try happened to start 6 deg from its stale
+    target: drift 0.4 mm/s, offset 0.2 mm.
+
+    Resetting once on 'y'/'f' is not enough: the arm travels another 40 deg on
+    the way down and the pull regrows to 0.6-0.8 mm/s. Tracking every cycle
+    leaves exactly zero, and it also makes a zero twist HOLD: before this, a
+    stale pose (twist zeroed) let the hand creep at ~1.5 mm/s -- 23 mm in 14 s
+    in one logged run -- which is not what "holding" should mean.
+
+    Teleop does not come through here and keeps its posture task as it was.
     """
+    if track_posture:
+        core.reset_posture()
     T_tcp_des = core.tcp_pose() @ se3_exp((Ad_tcp_cam @ V_cam) * core.dt)
     core.p_t = T_tcp_des[:3, 3]
     core.R_t = T_tcp_des[:3, :3]
     core.apply(core.dt, held=[], taps=[])
+
+
+# --- reach: is the goal inside the arm's workspace at all? --------------------
+# The other half of the 2026-11-27 analysis. In place attempt 1 the servo
+# commanded its full 40 mm/s for 20 s and the hand did not move: the hole was
+# 582 mm from the right shoulder and the arm was fully stretched. No joint was
+# near a limit (the nearest was 41 deg away) and the hand was 158 mm from the
+# body; replaying that configuration the IK delivered 4% of the step, and
+# still 4% with every limit removed. It was geometry, not tuning. Over the
+# runs that recorded joint angles:
+#
+#     shoulder -> TCP at the end      result
+#       417, 434, 448 mm              converged / went in first try
+#       485 mm (elbow near straight)  stalled 58 mm short
+#       499-508 mm                    retreats, mouth timeouts, never lined up
+#
+# with the arm topping out near 510 mm FOR THE HAND ORIENTATIONS THESE TASKS USE
+# (hanging straight at rest the same distance is 550 mm, so there is no single
+# "maximum reach" to compare against -- which is why the check below solves for
+# the actual goal pose rather than measuring a distance). Before committing to
+# a servo, ask
+# whether its FINAL goal can be reached from here, and say so in millimetres
+# instead of grinding against the workspace boundary until a timeout fires.
+#
+# The measure of "near the edge" is the smallest singular value of the TCP
+# Jacobian over the seven arm joints: how much hand motion the worst direction
+# gets per radian of joint motion. Logged values: 0.069-0.084 on the runs that
+# worked, 0.044-0.055 on the marginal place (which failed on the posture pull
+# above, so its reach was probably adequate), and 0.001-0.008 on every hard
+# stall. The two thresholds sit in the gaps between those groups.
+#
+# THIS CHECK REPORTS. IT DOES NOT STOP ANYTHING, and it must not be given that
+# authority back without new evidence. It did stop the servo for one afternoon
+# (2026-11-27, beyond 8 mm / 4 deg after two looks) and was wrong at least four
+# times out of five: each time a later attempt at the same plate or hole went
+# straight in. The solver is not the weak part -- 1500 iterations and 25 random
+# starting postures return the same answer as its 80 -- the INPUT is. The goal
+# is predicted from the first look, through the CAD hand-eye, from 170-270 mm
+# away, and over the six episodes that finished, that prediction was 7-10 mm
+# from where the hand really ended on the picks and about 20 mm on the places.
+# At the edge of the workspace, which is where these tasks sit, 10-20 mm is the
+# whole question. What actually stops a servo that is going nowhere is the
+# progress test on the phase limits (PROGRESS_*) and, if it is pushing on
+# something, the push guard (PUSH_*).
+REACH_SHORT_MM = 8.0           # the first look puts the goal this far past reach
+REACH_SHORT_DEG = 4.0          # ...or this far off in orientation
+REACH_FIRST_LOOK_MM = "10-20"  # how good that prediction has measured, for the text
+REACH_SIGMA_WARN = 0.03        # reachable, but close enough to the edge to say so
+REACH_SIGMA_LIMIT = 0.010      # at or below this the arm is at the boundary
+
+
+def _arm_dofadr(core):
+    """DoF addresses of the seven arm joints (cached; TeleopCore only keeps a set)."""
+    adr = getattr(core, "_arm_dofadr_cache", None)
+    if adr is None:
+        adr = [int(core.model.jnt_dofadr[core.model.joint(j).id]) for j in core.arm_joints]
+        core._arm_dofadr_cache = adr
+    return adr
+
+
+def arm_conditioning(core, data=None):
+    """
+    (sigma_min, shoulder->TCP distance in m) for the IK's current configuration.
+
+    sigma_min is the smallest singular value of the 6x7 TCP Jacobian. It needs
+    kinematics and comPos to be current on `data`, which mink keeps true for
+    core.data after every update/integrate.
+    """
+    m = core.model
+    d = core.data if data is None else data
+    sid = m.site(core.tcp_site).id
+    jp, jr = np.zeros((3, m.nv)), np.zeros((3, m.nv))
+    mujoco.mj_jacSite(m, d, jp, jr, sid)
+    dofs = _arm_dofadr(core)
+    sv = np.linalg.svd(np.vstack([jp[:, dofs], jr[:, dofs]]), compute_uv=False)
+    shoulder = d.body(f"{core.arm}_shoulder_pitch_link").xpos
+    return float(sv[-1]), float(np.linalg.norm(d.site_xpos[sid] - shoulder))
+
+
+def goal_tcp_world(T_w_tcp, T_tcp_cam, T_cam_obj, T_cam_obj_goal):
+    """
+    Where the TCP has to be for the camera to see the object at its goal.
+
+    The object does not move, so  T_w_cam @ T_cam_obj  is the same before and
+    after:  T_w_cam* = T_w_cam @ T_cam_obj @ inv(T_cam_obj_goal), and the TCP
+    follows from the fixed camera mount. T_w_tcp is the IK model's own pose, so
+    the answer is in the frame the IK works in, droop offset included.
+    """
+    return (np.asarray(T_w_tcp) @ np.asarray(T_tcp_cam) @ np.asarray(T_cam_obj)
+            @ np.linalg.inv(T_cam_obj_goal) @ np.linalg.inv(T_tcp_cam))
+
+
+def reach_probe(core, qpos, T_goal, iters=80):
+    """
+    Can the arm put the TCP at T_goal at all, starting from `qpos`?
+
+    A plain damped-least-squares IK on a private MjData: no velocity limit, no
+    collision avoidance, no posture task -- only the joint ranges. So it is the
+    generous question ("is there ANY way"), and a goal it cannot reach, the
+    servo's own stricter IK cannot reach either. Position is in metres and
+    rotation in radians with equal weight, which makes a degree cost as much
+    as 17 mm: the solver holds the orientation and what is left over shows up
+    as a position shortfall -- the number an operator can act on.
+
+    Touches nothing the control loop uses (core.model is read-only here), so
+    it is safe to run from another thread while the servo carries on.
+    """
+    m = core.model
+    d = mujoco.MjData(m)
+    d.qpos[:] = qpos
+    sid = m.site(core.tcp_site).id
+    dofs, qadr = _arm_dofadr(core), core.arm_qadr
+    lo, hi = core.arm_range[:, 0], core.arm_range[:, 1]
+    jp, jr = np.zeros((3, m.nv)), np.zeros((3, m.nv))
+    T_goal = np.asarray(T_goal, float)
+
+    def error():
+        mujoco.mj_kinematics(m, d)
+        mujoco.mj_comPos(m, d)
+        Rm = d.site_xmat[sid].reshape(3, 3)
+        return np.concatenate([T_goal[:3, 3] - d.site_xpos[sid],
+                               rotvec(T_goal[:3, :3] @ Rm.T)])
+
+    for _ in range(iters):
+        e = error()
+        if np.linalg.norm(e[:3]) < 2e-4 and np.linalg.norm(e[3:]) < 1e-3:
+            break
+        mujoco.mj_jacSite(m, d, jp, jr, sid)
+        J = np.vstack([jp[:, dofs], jr[:, dofs]])
+        dq = J.T @ np.linalg.solve(J @ J.T + 1e-4 * np.eye(6), e)
+        big = float(np.abs(dq).max())
+        if big > 0.2:
+            dq *= 0.2 / big
+        d.qpos[qadr] = np.clip(d.qpos[qadr] + dq, lo, hi)
+
+    e = error()
+    sigma, reach = arm_conditioning(core, d)
+    q = d.qpos[qadr].copy()
+    return {"pos_mm": float(np.linalg.norm(e[:3]) * 1000.0),
+            "rot_deg": float(np.degrees(np.linalg.norm(e[3:]))),
+            "sigma_min": sigma, "reach_mm": reach * 1000.0,
+            "margin_rad": float(np.minimum(q - lo, hi - q).min()),
+            "arm_q": q.tolist()}
+
+
+class ReachJob:
+    """
+    One reach_probe, run OFF the control thread.
+
+    This file publishes rt/lowcmd from its main loop, not from a background
+    thread, so anything slow in that loop is a gap in the motor commands. The
+    probe is up to 80 small solves -- a few milliseconds, but a few
+    milliseconds the arm should not have to do without. So it runs here and the
+    loop picks the answer up whenever it is ready, having carried on servoing.
+    """
+
+    def __init__(self, core, T_goal, mode, what):
+        self.mode, self.what, self.result = mode, what, None
+        args = (core, core.cfg.q.copy(), np.array(T_goal, float))
+        threading.Thread(target=self._run, args=args, daemon=True).start()
+
+    def _run(self, core, qpos, T_goal):
+        try:
+            self.result = reach_probe(core, qpos, T_goal)
+        except Exception as exc:                 # a failed CHECK must never
+            self.result = {"error": repr(exc)}   # look like a failed reach
+
+
+def reach_verdict(res):
+    """('short' | 'marginal' | 'ok', a sentence fragment saying why). A note, never a stop."""
+    if res["pos_mm"] > REACH_SHORT_MM or res["rot_deg"] > REACH_SHORT_DEG:
+        return "short", (
+            f"looks about {res['pos_mm']:.0f} mm and {res['rot_deg']:.1f} deg past "
+            f"what the arm can reach, on this first look. That estimate is only "
+            f"good to {REACH_FIRST_LOOK_MM} mm, so it is a note and the servo "
+            f"carries on; if it does stall near the end, this is why")
+    if res["sigma_min"] < REACH_SIGMA_WARN:
+        return "marginal", (
+            f"is reachable but only just: the arm ends almost straight "
+            f"(sigma_min {res['sigma_min']:.3f}, wants >= {REACH_SIGMA_WARN:.2f}; "
+            f"shoulder to hand {res['reach_mm']:.0f} mm). Expect it to be slow or "
+            f"to stall near the end -- closer to the robot would be better")
+    return "ok", (
+        f"is within reach (sigma_min {res['sigma_min']:.3f}, shoulder to hand "
+        f"{res['reach_mm']:.0f} mm, nearest joint limit "
+        f"{np.degrees(res['margin_rad']):.0f} deg away)")
+
+
+def reach_note(core):
+    """Appended to a give-up message when the arm is sitting on the boundary."""
+    sigma, reach = arm_conditioning(core)
+    if sigma >= REACH_SIGMA_LIMIT:
+        return ""
+    return (f"\n      THE ARM IS AT THE EDGE OF ITS REACH HERE (sigma_min {sigma:.4f}, "
+            f"shoulder to hand {reach*1000:.0f} mm): one direction of hand motion "
+            f"is unavailable in this pose, which is the likeliest reason it "
+            f"stopped. That is geometry, not tuning -- bring the target closer.")
+
+
+class PhaseClock:
+    """
+    How long a phase has really been servoing, and whether it is still getting
+    anywhere -- what STANDOFF_TIMEOUT_S, INSERT_TIMEOUT_S and PLACE_TIMEOUT_S
+    are measured against. See PROGRESS_* for why wall-clock time was wrong.
+
+    live_s advances only through tick(), which the caller feeds the time each
+    new pose was actually served for (capped at POSE_TIMEOUT, since beyond that
+    the twist is zeroed and the arm is waiting, not trying). The error is
+    "improving" for as long as it keeps beating its own best by PROGRESS_MIN_M;
+    that is the same ratchet the descent's jam detector uses on depth.
+    """
+
+    def __init__(self):
+        self.start(0.0)
+
+    def start(self, now_s):
+        self.wall0, self.live_s = now_s, 0.0
+        self.best_m, self.best_live_s = np.inf, 0.0
+
+    def tick(self, live_dt, error_m):
+        self.live_s += live_dt
+        if error_m < self.best_m - PROGRESS_MIN_M:
+            self.best_m, self.best_live_s = error_m, self.live_s
+
+    def stalled_s(self):
+        return self.live_s - self.best_live_s
+
+    def expired(self, now_s, limit_s):
+        return ((self.live_s > limit_s and self.stalled_s() > PROGRESS_WINDOW_S)
+                or now_s - self.wall0 > PHASE_HARD_CAP_S)
+
+    def why(self, now_s):
+        """For the give-up message: which of the two conditions fired."""
+        if now_s - self.wall0 > PHASE_HARD_CAP_S and not (
+                self.stalled_s() > PROGRESS_WINDOW_S):
+            return (f"{PHASE_HARD_CAP_S:.0f} s since it started, {self.live_s:.0f} s "
+                    f"of that servoing on a live pose -- the hard cap")
+        return (f"{self.live_s:.0f} s of servoing and no "
+                f"{PROGRESS_MIN_M*1000:.0f} mm of progress in the last "
+                f"{self.stalled_s():.0f} s of it")
 
 
 def pose_record(T):
@@ -1167,6 +1570,26 @@ def main():
     ap.add_argument("--check-real", action="store_true", help="print mode, joints and TCP, then exit")
     ap.add_argument("--debug", action="store_true", help="Force Debug Mode (publish to rt/lowcmd)")
     ap.add_argument("--hold", action="store_true", help="Hold the robot's pose when ESC is pressed")
+    ap.add_argument("--no-posture-track", action="store_true",
+                    help="servo with the IK's posture task left pointing at "
+                         "wherever the last episode ended (the behaviour before "
+                         "2026-11-27). Only for comparing against the fix: that "
+                         "stale target is what held a steady 2.6 mm offset at "
+                         "the mouth -- see servo_step")
+    ap.add_argument("--upper-arm-clear", type=float, default=UPPER_ARM_CLEAR_M,
+                    metavar="M",
+                    help="m the IK keeps the UPPER arm (elbow included) off the "
+                         "torso and legs. It was not in the collision check at "
+                         "all before 2026-11-27, which is how the elbow ended "
+                         "up pressed into the torso. 0 switches it off")
+    ap.add_argument("--push-limit", type=float, default=None, metavar="DEG",
+                    help=f"deg an arm joint may sit from its command, for "
+                         f"{PUSH_HOLD_S:.1f} s, before that is taken as pushing "
+                         f"on something: the servo stops, the command is moved "
+                         f"back onto the arm and teleop takes over. Default "
+                         f"{PUSH_LIMIT_DEG:.0f} with --gravity-comp, "
+                         f"{PUSH_LIMIT_NO_FF_DEG:.0f} without (the arm droops "
+                         f"6-7 deg unaided). 0 switches it off")
     ap.add_argument("--gravity-comp", action="store_true",
                     help="feed the arm the gravity torque from teleop/"
                          "payload_model.py (mount 65 g + D405 60 g + plate 150 g, "
@@ -1221,7 +1644,11 @@ def main():
     g.add_argument("--retreat-rot", type=float, default=RETREAT_ROT_DEG,
                    help="deg rotation error that aborts an insertion")
     g.add_argument("--standoff-timeout", type=float, default=STANDOFF_TIMEOUT_S,
-                   help="s to spend aligning before giving up")
+                   help=f"s of SERVOING (time frozen on a stale pose does not "
+                        f"count) before giving up on the standoff -- and only "
+                        f"if the error has also stopped improving for "
+                        f"{PROGRESS_WINDOW_S:.0f} s. {PHASE_HARD_CAP_S:.0f} s "
+                        f"wall-clock is the hard cap")
     g.add_argument("--converge-pos", type=float, default=CONVERGENCE_POS_M,
                    metavar="M",
                    help="grasp position error that counts as arrived, as "
@@ -1229,8 +1656,10 @@ def main():
                         "camera's displacement and carries the rotation error "
                         "multiplied by the 130 mm range to the plate")
     g.add_argument("--insert-timeout", type=float, default=INSERT_TIMEOUT_S,
-                   help="s to spend closing on the pre-grasp before giving up "
-                        "and saying how far off it is")
+                   help="s of servoing spent closing on the pre-grasp before "
+                        "giving up and saying how far off it is. Same rule as "
+                        "--standoff-timeout: live time only, and only once it "
+                        "has stopped improving")
     g.add_argument("--near-dist", type=float, default=VS_NEAR_M, metavar="M",
                    help="inside this distance from the goal the twist is "
                         "scaled by --near-gain. Outside it the approach runs "
@@ -1328,7 +1757,9 @@ def main():
     p.add_argument("--engage-rot-gain", type=float, default=ENGAGE_ROT_GAIN,
                    help="rotational authority once engaged")
     p.add_argument("--place-timeout", type=float, default=PLACE_TIMEOUT_S,
-                   help="s to spend lining up at the hover before giving up")
+                   help="s of servoing spent lining up at the hover before "
+                        "giving up. Same rule as --standoff-timeout: live time "
+                        "only, and only once it has stopped improving")
     p.add_argument("--jam-timeout", type=float, default=JAM_TIMEOUT_S,
                    help="s the depth may stop advancing mid-descent before it "
                         "is called a jam and the arm stops")
@@ -1439,6 +1870,40 @@ def main():
         print(f"[PLACE] STOPPING AT THE HOVER (--stop-at-hover): it will line up "
               f"and hand back, never descend")
 
+    print(f"\n[IK] posture task "
+          + ("LEFT ON ITS OLD TARGET (--no-posture-track): expect a steady offset "
+             "after teleop" if args.no_posture_track else
+             "tracks the current pose while servoing: no pull towards an old "
+             "posture, and a zero twist holds"))
+    print(f"[REACH] every 'y' and 'f' estimates whether the FINAL goal is inside "
+          f"the arm's reach and prints one line. It is a note, good to "
+          f"{REACH_FIRST_LOOK_MM} mm, and never stops the servo")
+    push_deg = (args.push_limit if args.push_limit is not None else
+                PUSH_LIMIT_DEG if args.gravity_comp else PUSH_LIMIT_NO_FF_DEG)
+    push_limit = np.radians(push_deg) if push_deg > 0 else np.inf
+    print(f"[IK] upper arm "
+          + (f"kept {args.upper_arm_clear*1000:.0f} mm off the torso and legs "
+             f"(elbow included)" if args.upper_arm_clear > 0 else
+             "NOT in the collision check (--upper-arm-clear 0): the elbow can "
+             "be driven into the body"))
+    print(f"[PUSH] "
+          + (f"a joint more than {push_deg:.0f} deg from its command for "
+             f"{PUSH_HOLD_S:.1f} s stops the servo, moves the command back onto "
+             f"the arm and hands back to teleop" if push_deg > 0 else
+             "guard OFF (--push-limit 0)")
+          + f"; {np.degrees(TRACK_ABORT):.0f} deg does the same at once. "
+            f"Neither exits, so the arm stays held")
+    print(f"[LIMITS] standoff {args.standoff_timeout:.0f} s, insert "
+          f"{args.insert_timeout:.0f} s, place line-up {args.place_timeout:.0f} s "
+          f"-- counted in live-pose time, and only once the error has stopped "
+          f"improving for {PROGRESS_WINDOW_S:.0f} s; {PHASE_HARD_CAP_S:.0f} s cap")
+    loop_warn_hz = LOOP_WARN_FRACTION * args.rate
+    if on_battery():
+        print(f"\n[POWER] THE LAPTOP IS ON BATTERY. Every run on record on "
+              f"battery had this loop at 95-107 cycles/s instead of ~160 and "
+              f"the tracker at half rate:\n        the hand moves at about half "
+              f"the commanded speed, unevenly. Plug it in before servoing.")
+
     print("\nStarting Unified Teleop + VS node with Debug Logging...")
     DEBUG_DIR.mkdir(parents=True, exist_ok=True)
     debug_log_path = DEBUG_DIR / f"vs_telemetry_{datetime.datetime.now():%Y%m%d_%H%M%S}.jsonl"
@@ -1488,7 +1953,8 @@ def main():
               f"torque cancels ALL of it); a ratio that varies by joint is "
               f"missing mass.")
 
-    core = TeleopCore(xml=args.xml, arm=args.arm, rate_hz=args.rate, lin_speed=args.speed, virtual_scene=False)
+    core = TeleopCore(xml=args.xml, arm=args.arm, rate_hz=args.rate, lin_speed=args.speed, virtual_scene=False,
+                      upper_arm_clear=args.upper_arm_clear)
     core.set_body_joints(q_cur, include_arm=True)
     core.reset_posture()
     core.anchor()
@@ -1663,6 +2129,23 @@ def main():
         """
         nonlocal state_mode, V_cam_cmd, vs_phase, T_filtered, last_valid_s, trial_open
         nonlocal converged_since
+        # How the pick ended, in the telemetry itself. The place has always
+        # written this; without it the outcome of a pick had to be inferred
+        # from where its last frame happened to stop.
+        _fin = lambda v: float(v) if np.isfinite(v) else None
+        _sigma, _reach = arm_conditioning(core)
+        with open(debug_log_path, "a") as f_log:
+            f_log.write(json.dumps({
+                "timestamp": time.time(), "mode": "pick", "event": "end",
+                "outcome": msg, "phase_at_exit": vs_phase,
+                "grasp_lateral_mm": _fin(lat_m * 1000.0),
+                "grasp_along_mm": _fin(along_m * 1000.0),
+                "grasp_rot_deg": _fin(rot_gate),
+                "jaw_gap_mm": jaw_gap_mm(core.grip_q),
+                "arm_q_cmd": core.arm_q().tolist(),
+                "sigma_min": _sigma, "reach_mm": _reach * 1000.0,
+                "reach_check": reach_last,
+            }) + "\n")
         if trial_open:
             rec = snapshot("trial_end", {
                 "outcome": msg,
@@ -1795,13 +2278,57 @@ def main():
     jam_tries, nudge = 0, np.zeros(2)       # and what a jam does about it
     retreat_since = None                    # dwell before abandoning a descent
 
+    # --- reach estimate: one per episode, shared by the pick and the place ---
+    reach_job = None               # the probe in flight, if any
+    reach_done = False             # this episode has already asked
+    reach_last = None              # its answer, kept for the telemetry
+
+    # --- limits, the push guard, the grip test, the loop's own rate ----------
+    vs_clock, hover_clock = PhaseClock(), PhaseClock()   # see PROGRESS_*
+    place_live_dt = 0.0            # live time the newest hole pose stood for
+    push_since = None              # when a joint first went past --push-limit
+    push_armed_at = np.inf         # set on the first command; see first_cmd
+    grasp_ref_mm, grasp_since = 0.0, None   # jaws_on_plate() state while closing
+    loop_n, loop_mark = 0, time.perf_counter()
+    loop_hz, loop_on_batt = float("nan"), False
+
+    def loop_note():
+        """Appended to every status line while the loop is running slow."""
+        if not loop_hz < loop_warn_hz:           # also false while still NaN
+            return ""
+        return (f" | LOOP {loop_hz:.0f} Hz, wants ~{0.8*args.rate:.0f}: hand at "
+                f"~{100*loop_hz/args.rate:.0f}% speed"
+                + (" -- ON BATTERY, plug in" if loop_on_batt else ""))
+
+    def resync_arm(q_meas):
+        """
+        Move the COMMAND onto the arm: the IK's joint angles become the
+        measured ones and the teleop target is re-anchored there. Exactly what
+        start-up does before its first command, for the same reason -- so that
+        what is sent next is a hold of where the arm is, not a pull towards
+        where the IK thought it was. Only the seven arm joints: the waist and
+        legs keep the pose they have been holding since start-up.
+        """
+        qpos = core.cfg.q.copy()
+        qpos[core.arm_qadr] = np.asarray(q_meas)[ARM_MOTORS[core.arm]]
+        core.cfg.update(qpos)
+        core.anchor()
+        core.reset_posture()
+
     try:
         keys.start()
         with open_viewer(core) as viewer:
             next_status = 0.0
             while viewer.is_running() and not keys.finished:
                 t0 = time.perf_counter()
-                
+                # The loop's real rate, once a second -- see LOOP_WARN_FRACTION.
+                loop_n += 1
+                if t0 - loop_mark >= 1.0:
+                    loop_hz = loop_n / (t0 - loop_mark)
+                    loop_n, loop_mark = 0, t0
+                    if loop_hz < loop_warn_hz:
+                        loop_on_batt = bool(on_battery())
+
                 q_cur, _ = body.read(timeout=1.0)
                 if q_cur is None:
                     print("\nrt/lowstate lost for 1 s; stopping")
@@ -1820,6 +2347,11 @@ def main():
                     core.anchor()
                     q_hold = q_cur.copy()
                     first_cmd = False
+                    # The push guard waits out the torque ramp: until gravity
+                    # compensation is fully in, the arm legitimately sags most
+                    # of its unaided 6-7 deg from this first command.
+                    push_armed_at = time.perf_counter() + 1.0 + (
+                        args.ff_ramp if grav is not None else 0.0)
                     arm_drift = float(drift[ARM_MOTORS[core.arm]].max())
                     print(f"[sync] re-read the robot before the first command; it "
                           f"drifted {arm_drift:.3f} rad ({np.degrees(arm_drift):.1f} deg) "
@@ -1889,6 +2421,8 @@ def main():
                             # Always re-enter through the standoff, never straight
                             # into an insertion left over from a previous run.
                             vs_phase, phase_since = "STANDOFF", time.perf_counter()
+                            vs_clock.start(phase_since)
+                            reach_job, reach_done, reach_last = None, False, None
                     elif c == "f":
                         if state_mode == "VS":
                             print("\n[PLACE] the pick is still running -- 't' "
@@ -1918,6 +2452,8 @@ def main():
                                 jam_tries, nudge = 0, np.zeros(2)
                                 retreat_since = None
                                 V_cam_cmd = np.zeros(6)
+                                hover_clock.start(place_since)
+                                reach_job, reach_done, reach_last = None, False, None
                                 gap = jaw_gap_mm(core.grip_q)
                                 if gap > PLACE_OPEN_WARN_MM:
                                     print(f"[PLACE] the jaws read {gap:.0f} mm "
@@ -1934,13 +2470,30 @@ def main():
                         elif state_mode == "PLACE":
                             finish_place(">>> PLACE STOPPED BY OPERATOR <<<")
 
+                # REACH ESTIMATE -- pick up the probe's answer when it lands and
+                # print it. One line, and that is all it does: see the note
+                # above REACH_SHORT_MM for why it no longer stops anything.
+                if reach_job is not None and reach_job.result is not None:
+                    job, reach_job = reach_job, None
+                    if job.mode != state_mode:
+                        pass                    # that episode has already ended
+                    elif "error" in job.result:
+                        print(f"\n[REACH] the estimate itself failed "
+                              f"({job.result['error']}) -- carrying on without it")
+                    else:
+                        reach_last = job.result
+                        level, why = reach_verdict(job.result)
+                        flag = {"short": "note", "marginal": "MARGINAL",
+                                "ok": "ok"}[level]
+                        print(f"\n[REACH] {flag}: {job.what} {why}.")
+
                 # TELEOP STATE
                 if state_mode == "TELEOP":
                     core.apply(core.dt, held, taps)
                     track = float(np.abs(q_cur[ARM_MOTORS[core.arm]] - core.arm_q()).max())
                     if (now := time.perf_counter()) >= next_status:
                         warn = "  TRACKING!" if track > TRACK_WARN and not args.dry_run else ""
-                        print("\r" + core.status(n_recorded, f" | real-vs-cmd {track:.2f} rad{warn}"), end="", flush=True)
+                        print("\r" + core.status(n_recorded, f" | real-vs-cmd {track:.2f} rad{warn}{loop_note()}"), end="", flush=True)
                         next_status = now + 0.2
 
                 # VISUAL SERVOING STATE
@@ -1951,15 +2504,34 @@ def main():
                         # thing left is to watch the jaws arrive.
                         V_cam_cmd = np.zeros(6)
                         gap = jaw_gap_mm(core.grip_q)
-                        if abs(gap - args.grasp_gap) <= GRASP_TOL_MM:
+                        # Gripped = the jaws have STOPPED, at a width only the
+                        # plate gives them. Not "reached --grasp-gap": they are
+                        # sent to 73.4 mm and the plate stops them at about
+                        # 75.3, which the old +/-1.5 mm test missed three
+                        # times running. See GRASP_GAP_MM.
+                        on_plate, grasp_ref_mm = jaws_on_plate(gap, grasp_ref_mm)
+                        if not on_plate:
+                            grasp_since = None
+                        elif grasp_since is None:
+                            grasp_since = now_s
+                        if (grasp_since is not None
+                                and now_s - grasp_since >= GRIP_DEBOUNCE_S):
                             finish_vs(f"[SUCCESS] Pre-grasp reached and gripped: "
-                                      f"jaws at {gap:.1f} mm on a 72.2 mm plate.")
+                                      f"jaws stopped at {gap:.1f} mm on a 72.2 mm "
+                                      f"plate.")
                         elif now_s - phase_since > GRASP_TIMEOUT_S:
                             finish_vs(f"[VS] closed for {GRASP_TIMEOUT_S:.0f} s and "
-                                      f"the jaws stopped at {gap:.1f} mm, not "
-                                      f"{args.grasp_gap:.1f}. Either they are on "
-                                      f"something they should not be, or the plate "
-                                      f"is not where the goal says. Arm is holding.")
+                                      f"the jaws read {gap:.1f} mm, which is not "
+                                      f"stopped on the plate "
+                                      f"({PLATE_GRIP_GAP_MM[0]:.0f}-"
+                                      f"{PLATE_GRIP_GAP_MM[1]:.0f} mm and still). "
+                                      + ("They have not moved: either the gripper "
+                                         "did not close or its state is not "
+                                         "arriving. " if gap > PLACE_OPEN_WARN_MM
+                                         else "Either they are on something they "
+                                         "should not be, or the plate is not where "
+                                         "the goal says. ")
+                                      + "Arm is holding.")
                         elif now_s >= next_status:
                             next_status = now_s + 0.2
                             print(f"\r[VS GRASP   ] jaws {gap:6.1f} mm -> "
@@ -1968,6 +2540,13 @@ def main():
                         vs_reason = msg.get("reason", "")
                         if msg.get("valid"):
                             T_raw = np.array(msg["T_cam_obj"])
+                            # How long the PREVIOUS pose was actually served
+                            # for: the gap to this one, but no more than
+                            # POSE_TIMEOUT, past which the twist was zeroed and
+                            # the arm was waiting rather than servoing. This is
+                            # the time the phase limits count.
+                            live_dt = (0.0 if last_valid_s is None else
+                                       min(now_s - last_valid_s, POSE_TIMEOUT))
 
                             # The tracker relabels the cube's axes to whichever face
                             # is nearest. That steps the pose by up to 90 deg, and
@@ -1981,6 +2560,7 @@ def main():
                                 # inside the envelope. Back out and re-aim instead.
                                 if vs_phase == "INSERT":
                                     vs_phase, phase_since = "STANDOFF", now_s
+                                    vs_clock.start(now_s)
                                     print("\n[VS] axes re-snapped mid-insertion "
                                           "-> backing off to re-align")
 
@@ -1994,6 +2574,18 @@ def main():
                                 q_smooth = (1.0 - EMA_ALPHA) * q_prev + EMA_ALPHA * q_raw
                                 q_smooth /= np.linalg.norm(q_smooth)
                                 T_filtered[:3, :3] = R.from_quat(q_smooth).as_matrix()
+
+                            # REACH: can the arm get to the GRASP at all? Asked
+                            # on the first pose of the episode, when the hand
+                            # has not started moving and the filter holds one
+                            # raw sample -- so pose and arm are simultaneous.
+                            # The answer is printed and logged, nothing more.
+                            if not reach_done:
+                                reach_done = True
+                                reach_job = ReachJob(
+                                    core, goal_tcp_world(core.tcp_pose(), T_TCP_CAM,
+                                                         T_filtered, T_cam_obj_star),
+                                    "VS", "the grasp")
 
                             # Alignment is always judged against the GRASP pose --
                             # the standoff differs from it only by a translation
@@ -2018,6 +2610,14 @@ def main():
                             d_standoff = float(np.hypot(_lat_so, _along_so))
                             at_standoff = aligned and d_standoff <= args.standoff_tol
 
+                            # The phase's clock: live time, and the error it is
+                            # judged on -- distance to whichever goal this phase
+                            # is driving at, plus what is left of the rotation.
+                            vs_clock.tick(live_dt, (
+                                d_standoff if vs_phase == "STANDOFF"
+                                else float(np.hypot(lat_m, along_m)))
+                                + PROGRESS_ROT_M_PER_RAD * np.radians(rot_gate))
+
                             if vs_phase == "STANDOFF":
                                 if args.stop_at_standoff and at_standoff:
                                     finish_vs(f"[VS] STOPPED AT STANDOFF: "
@@ -2034,6 +2634,7 @@ def main():
                                     # the 40 mm/s cap every time. The standoff
                                     # existed on paper only.
                                     vs_phase, phase_since = "INSERT", now_s
+                                    vs_clock.start(now_s)
                                     # The standoff is a goal too, so the hold
                                     # timer may already be running against it.
                                     # Clear it, or INSERT converges the instant
@@ -2044,13 +2645,16 @@ def main():
                                           f"{rot_gate:.1f} deg; lateral "
                                           f"{lat_m*1000:.1f} mm, not gated)"
                                           f" -> straight line in")
-                                elif now_s - phase_since > args.standoff_timeout:
-                                    finish_vs(f"[VS] could not reach the standoff within "
-                                              f"{args.standoff_timeout:.0f} s "
-                                              f"(along {along_m*1000:.0f} mm, lateral "
-                                              f"{lat_m*1000:.1f} mm, {rot_gate:.1f} deg).")
+                                elif vs_clock.expired(now_s, args.standoff_timeout):
+                                    finish_vs(f"[VS] could not reach the standoff: "
+                                              f"{vs_clock.why(now_s)} "
+                                              f"({d_standoff*1000:.0f} mm from it; "
+                                              f"along {along_m*1000:.0f} mm, lateral "
+                                              f"{lat_m*1000:.1f} mm, {rot_gate:.1f} deg)."
+                                              + reach_note(core))
                             elif rot_gate > args.retreat_rot:
                                 vs_phase, phase_since = "STANDOFF", now_s
+                                vs_clock.start(now_s)
                                 print(f"\n[VS] rotation lost while inserting "
                                       f"({rot_gate:.1f} deg; lateral "
                                       f"{lat_m*1000:.1f} mm, not gated)"
@@ -2072,8 +2676,10 @@ def main():
                                 V_cam_cmd = V_cam_cmd * args.near_gain
                             last_valid_s = now_s
 
+                            _sigma, _reach = arm_conditioning(core)
+                            _ik_mm, _ik_deg = core.tracking_error()
                             telemetry_entry = {
-                                "timestamp": time.time(),
+                                "timestamp": time.time(), "mode": "pick",
                                 "t_capture": msg.get("t_capture"),
                                 "seq": msg.get("seq"),
                                 "snapped": bool(msg.get("snapped")),
@@ -2099,6 +2705,41 @@ def main():
                                                    else tau_applied.tolist()),
                                 "arm_cmd_err_each": (
                                     q_cur[ARM_MOTORS[core.arm]] - core.arm_q()).tolist(),
+                                # Everything below was missing from the pick
+                                # until 2026-11-27, and its absence is why a
+                                # pick that froze 23 mm short of the grasp
+                                # could not be told apart from one fighting
+                                # friction: with no joint angles in the log
+                                # there was no way to ask where the arm was.
+                                # Same names as the place writes, so one
+                                # reader does for both.
+                                "ik_failures": int(core.ik_failures),
+                                "ik_track_mm": _ik_mm * 1000.0,
+                                "ik_track_deg": _ik_deg,
+                                "arm_cmd_err_rad": float(np.abs(
+                                    q_cur[ARM_MOTORS[core.arm]]
+                                    - core.arm_q()).max()),
+                                "arm_margin_rad": core.arm_limit_margin(),
+                                "waist_q": q_cur[12:15].tolist(),
+                                "arm_q_measured":
+                                    q_cur[ARM_MOTORS[core.arm]].tolist(),
+                                "arm_q_cmd": core.arm_q().tolist(),
+                                "ff_tau": (None if grav is None else
+                                           np.clip(grav.tau(q_cur) * args.ff_scale,
+                                                   -args.ff_max,
+                                                   args.ff_max).tolist()),
+                                # How close to the edge of its reach the arm
+                                # is working: see REACH_SIGMA_* above.
+                                "sigma_min": _sigma,
+                                "reach_mm": _reach * 1000.0,
+                                "reach_check": reach_last,
+                                "posture_tracked": not args.no_posture_track,
+                                # What the phase limit is being judged on, and
+                                # the loop's real rate (None until measured).
+                                "phase_live_s": vs_clock.live_s,
+                                "phase_stalled_s": vs_clock.stalled_s(),
+                                "loop_hz": (loop_hz if np.isfinite(loop_hz)
+                                            else None),
                             }
                             with open(debug_log_path, "a") as f_log:
                                 f_log.write(json.dumps(telemetry_entry) + "\n")
@@ -2115,14 +2756,14 @@ def main():
                             else:
                                 converged_since = None
                             if (vs_phase == "INSERT" and converged_since is None
-                                    and now_s - phase_since > args.insert_timeout):
+                                    and vs_clock.expired(now_s, args.insert_timeout)):
                                 finish_vs(
                                     f"[VS] INSERT gave up after "
-                                    f"{args.insert_timeout:.0f} s: grasp is "
+                                    f"{vs_clock.why(now_s)}: grasp is "
                                     f"{pos_err*1000:.1f} mm and {rot_gate:.1f} deg "
                                     f"off, needs {args.converge_pos*1000:.0f} mm and "
                                     f"{CONVERGENCE_ROT_DEG:.0f} deg. The arm is "
-                                    f"holding where it is.")
+                                    f"holding where it is." + reach_note(core))
                             elif (vs_phase == "INSERT" and converged_since is not None
                                     and now_s - converged_since >= CONVERGE_HOLD_S):
                                 if args.no_auto_grip:
@@ -2139,6 +2780,8 @@ def main():
                                     # worst possible moment.
                                     vs_phase, phase_since = "GRASP", now_s
                                     V_cam_cmd = np.zeros(6)
+                                    grasp_ref_mm = jaw_gap_mm(core.grip_q)
+                                    grasp_since = None
                                     gripper_cmd(gap_to_dex1_motor(args.grasp_gap),
                                                 dex1_motor_to_urdf(
                                                     gap_to_dex1_motor(args.grasp_gap)))
@@ -2171,15 +2814,18 @@ def main():
                                   f" {lat_m*1000:5.1f} mm  along {along_m*1000:+6.1f} mm"
                                   f"  rot {rot_gate:5.1f} deg"
                                   f" | |v| {np.linalg.norm(V_cam_cmd[:3])*1000:4.0f} mm/s"
-                                  f" | snaps {n_snaps}{held_note}   ", end="", flush=True)
+                                  f" | snaps {n_snaps}{held_note}{loop_note()}   ",
+                                  end="", flush=True)
 
                     # Map to TCP and solve IK
-                    servo_step(core, Ad_tcp_cam, V_cam_cmd)
+                    servo_step(core, Ad_tcp_cam, V_cam_cmd,
+                               track_posture=not args.no_posture_track)
                     track = float(np.abs(q_cur[ARM_MOTORS[core.arm]] - core.arm_q()).max())
 
                 # PLACE STATE -- the held stem into the fixture's hole
                 elif state_mode == "PLACE":
                     now_s = time.perf_counter()
+                    place_live_dt = 0.0     # set below if a new hole pose came in
                     if msg is not None:
                         if msg.get("valid") and msg.get("T_cam_stem_tip") is not None:
                             T_s = np.array(msg["T_cam_stem_tip"])
@@ -2194,6 +2840,11 @@ def main():
                             T_h = np.array(fx["T_cam_obj"])
                             T_hole_f = (T_h.copy() if T_hole_f is None else
                                         se3_ema(T_hole_f, T_h, EMA_ALPHA))
+                            # Same accounting as the pick: the previous hole
+                            # pose was served for this long, capped at the
+                            # point where the twist was zeroed.
+                            place_live_dt = (0.0 if last_hole_s is None else
+                                             min(now_s - last_hole_s, POSE_TIMEOUT))
                             last_hole_s = now_s
 
                     # Only the HOLE's age can stop the servo. A stale stem tip is
@@ -2217,6 +2868,21 @@ def main():
                             else:
                                 place_reason = f"hole stale by {hole_stale*1000:.0f} ms"
                         else:
+                            # REACH: judged at the DEEPEST point of the place,
+                            # the stem --insert-depth down the hole. That is
+                            # the furthest the hand has to go; a hover that is
+                            # reachable above an insertion that is not is the
+                            # 70 s of retreats place attempt 2 was. Printed
+                            # and logged, nothing more.
+                            if not reach_done:
+                                reach_done = True
+                                reach_job = ReachJob(
+                                    core, goal_tcp_world(
+                                        core.tcp_pose(), T_TCP_CAM, T_hole_f,
+                                        hole_goal_for_depth(T_stem_f,
+                                                            args.insert_depth)),
+                                    "PLACE", "the insertion")
+
                             geo = stem_vs_hole(T_stem_f, T_hole_f)
                             place_geo = geo
                             engaged = geo["depth_m"] > -args.engage_margin
@@ -2238,6 +2904,13 @@ def main():
                                            and geo["rot_deg"] <= args.place_gate_rot)
                                 at_height = (abs(geo["depth_m"] + args.hover)
                                              <= args.place_gate_axial)
+                                # The hover's clock: live time, and how far the
+                                # stem tip is from the hover point plus what is
+                                # left of the rotation.
+                                hover_clock.tick(place_live_dt, float(np.hypot(
+                                    geo["lateral_m"], geo["depth_m"] + args.hover))
+                                    + PROGRESS_ROT_M_PER_RAD
+                                    * np.radians(geo["rot_deg"]))
                                 if aligned and at_height and args.stop_at_hover:
                                     finish_place(
                                         f"[PLACE] STOPPED AT THE HOVER: depth "
@@ -2260,13 +2933,14 @@ def main():
                                           f"{args.descend_vel*1000:.0f} mm/s, stopping "
                                           f"{args.mouth_depth*1000:.0f} mm above the "
                                           f"mouth to settle")
-                                elif now_s - place_since > args.place_timeout:
+                                elif hover_clock.expired(now_s, args.place_timeout):
                                     finish_place(
-                                        f"[PLACE] could not line up within "
-                                        f"{args.place_timeout:.0f} s (depth "
+                                        f"[PLACE] could not line up: "
+                                        f"{hover_clock.why(now_s)} (depth "
                                         f"{geo['depth_m']*1000:+.1f} mm, lat "
                                         f"{geo['lateral_m']*1000:.2f} mm, rot "
-                                        f"{geo['rot_deg']:.2f} deg).")
+                                        f"{geo['rot_deg']:.2f} deg)."
+                                        + reach_note(core))
                             elif place_phase == "MOUTH":
                                 retreat_since = None
                                 # Hold station just above the lip until the
@@ -2309,6 +2983,7 @@ def main():
                                               f"the hover cannot do better -> going in")
                                     else:
                                         place_phase, place_since = "HOVER", now_s
+                                        hover_clock.start(now_s)
                                         mouth_done = False
                                         print(f"\n[PLACE] would not settle at the mouth "
                                               f"in {args.settle_timeout:.0f} s (lat "
@@ -2381,6 +3056,7 @@ def main():
                                         retreat_since = now_s
                                     elif now_s - retreat_since >= RETREAT_DWELL_S:
                                         place_phase, place_since = "HOVER", now_s
+                                        hover_clock.start(now_s)
                                         retreat_since = None
                                         print(f"\n[PLACE] alignment lost before the "
                                               f"stem engaged, and stayed lost for "
@@ -2440,6 +3116,7 @@ def main():
                                         else args.descend_rot_gain)
                                     V_cam_cmd = clamp_twist(V_cam_cmd,
                                                             args.descend_v_max, W_MAX)
+                                _sigma, _reach = arm_conditioning(core)
                                 with open(debug_log_path, "a") as f_log:
                                     f_log.write(json.dumps({
                                         "timestamp": time.time(), "mode": "place",
@@ -2497,6 +3174,17 @@ def main():
                                         "ff_scale": args.ff_scale,
                                         "arm_q_measured":
                                             q_cur[ARM_MOTORS[core.arm]].tolist(),
+                                        "arm_q_cmd": core.arm_q().tolist(),
+                                        "sigma_min": _sigma,
+                                        "reach_mm": _reach * 1000.0,
+                                        "reach_check": reach_last,
+                                        "posture_tracked":
+                                            not args.no_posture_track,
+                                        "hover_live_s": hover_clock.live_s,
+                                        "hover_stalled_s":
+                                            hover_clock.stalled_s(),
+                                        "loop_hz": (loop_hz if np.isfinite(loop_hz)
+                                                    else None),
                                         "jaw_gap_mm": jaw_gap_mm(core.grip_q),
                                         "err_norm_mm": float(err_m * 1000.0),
                                     }) + "\n")
@@ -2553,15 +3241,114 @@ def main():
                                   f"{pg['lateral_m']*1000:5.2f} mm | tilt "
                                   f"{pg['tilt_deg']:4.1f} spin {pg['spin_deg']:+6.1f} deg"
                                   f" | |v| {np.linalg.norm(V_cam_cmd[:3])*1000:4.0f} mm/s"
-                                  f" | slip {stem_slip_mm:4.1f} mm{note}   ",
+                                  f" | slip {stem_slip_mm:4.1f} mm{note}{loop_note()}   ",
                                   end="", flush=True)
 
-                    servo_step(core, Ad_tcp_cam, V_cam_cmd)
+                    servo_step(core, Ad_tcp_cam, V_cam_cmd,
+                               track_posture=not args.no_posture_track)
                     track = float(np.abs(q_cur[ARM_MOTORS[core.arm]] - core.arm_q()).max())
 
                 # HARDWARE COMMANDS
                 if not args.dry_run:
                     idx = 22 if core.arm == "right" else 15
+
+                    # PUSH GUARD -- before the command is built, so that what
+                    # goes out THIS cycle is already the released one. See
+                    # PUSH_LIMIT_DEG. It runs in teleop as well: an arm driven
+                    # into something by hand winds up exactly the same way.
+                    err7 = q_cur[ARM_MOTORS[core.arm]] - core.arm_q()
+                    worst = int(np.argmax(np.abs(err7)))
+                    off = float(abs(err7[worst]))
+                    now_g = time.perf_counter()
+                    if off <= push_limit or now_g < push_armed_at:
+                        push_since = None
+                    elif push_since is None:
+                        push_since = now_g
+                    if off > TRACK_ABORT or (push_since is not None
+                                             and now_g - push_since >= PUSH_HOLD_S):
+                        joint = (core.arm_joints[worst].replace(f"{core.arm}_", "")
+                                 .replace("_joint", "").replace("_", " "))
+                        push_nm = abs(MOTOR_KP[idx + worst] * err7[worst])
+                        was = state_mode
+                        # Against something, or simply out of travel? See
+                        # END_STOP_NEAR_DEG.
+                        q_meas_j = float(q_cur[ARM_MOTORS[core.arm]][worst])
+                        q_cmd_j = float(core.arm_q()[worst])
+                        stopped, limit_j = at_end_stop(
+                            q_meas_j, q_cmd_j, *core.arm_range[worst])
+                        with open(debug_log_path, "a") as f_log:
+                            f_log.write(json.dumps({
+                                "timestamp": time.time(),
+                                "mode": {"VS": "pick", "PLACE": "place"}.get(
+                                    was, "teleop"),
+                                "event": "push_stop", "joint": joint,
+                                "end_stop": stopped,
+                                "q_meas_deg": float(np.degrees(q_meas_j)),
+                                "q_cmd_deg": float(np.degrees(q_cmd_j)),
+                                "limit_deg": float(np.degrees(limit_j)),
+                                "err_deg": float(np.degrees(err7[worst])),
+                                "push_nm": float(push_nm),
+                                "held_s": (None if push_since is None
+                                           else now_g - push_since),
+                                "arm_cmd_err_each": err7.tolist(),
+                                "arm_q_measured":
+                                    q_cur[ARM_MOTORS[core.arm]].tolist(),
+                                "arm_q_cmd": core.arm_q().tolist(),
+                                "body_mm": core.min_body_distance()[0] * 1000.0,
+                            }) + "\n")
+                        if off > TRACK_ABORT:
+                            # Not a slow wind-up: this much, at once, is a
+                            # hard knock or a motor that is not holding.
+                            stop_msg = (
+                                f"[PUSH] STOPPED: the {joint} joint is suddenly "
+                                f"{abs(np.degrees(err7[worst])):.1f} deg from its "
+                                f"command (the limit is "
+                                f"{np.degrees(TRACK_ABORT):.0f}).\n"
+                                f"      Either the arm was knocked or stopped "
+                                f"hard, or that motor is not holding. The command "
+                                f"has been moved onto\n"
+                                f"      the arm so nothing snaps back, and it is "
+                                f"being held where it is. Check the arm before "
+                                f"going on.")
+                        elif stopped:
+                            stop_msg = (
+                                f"[PUSH] STOPPED: the {joint} joint is at the END "
+                                f"OF ITS TRAVEL. It reads "
+                                f"{np.degrees(q_meas_j):+.1f} deg and has been "
+                                f"{abs(np.degrees(err7[worst])):.1f} deg short of "
+                                f"its command ({np.degrees(q_cmd_j):+.1f}) for "
+                                f"{now_g - push_since:.1f} s;\n"
+                                f"      the model's limit is "
+                                f"{np.degrees(limit_j):+.1f}, and the real joint "
+                                f"stops before it. Nothing is being touched: the "
+                                f"servo was asking for\n"
+                                f"      turn the joint does not have (about "
+                                f"{push_nm:.0f} Nm into the stop). The command has "
+                                f"been moved back onto the arm and it is holding.\n"
+                                f"      This pose needs more {joint} than the arm "
+                                f"has in this posture: re-pose the arm, or turn or "
+                                f"move the part, then press the key again.")
+                        else:
+                            stop_msg = (
+                                f"[PUSH] STOPPED: the {joint} joint has been "
+                                f"{abs(np.degrees(err7[worst])):.1f} deg from its "
+                                f"command for {now_g - push_since:.1f} s -- about "
+                                f"{push_nm:.0f} Nm against whatever it is "
+                                f"touching.\n"
+                                f"      The arm is pressing on something, most "
+                                f"likely its own body. The command has been moved "
+                                f"back onto the arm, so it is\n"
+                                f"      holding where it is and no longer pushing. "
+                                f"Teleop it clear before 'y' or 'f'.")
+                        if was == "VS":
+                            finish_vs(stop_msg)
+                        elif was == "PLACE":
+                            finish_place(stop_msg)
+                        else:
+                            print("\n" + stop_msg)
+                        resync_arm(q_cur)
+                        push_since = None
+
                     q_hold[idx:idx+7] = core.arm_q()
                     tau29 = None
                     if grav is not None:
@@ -2596,11 +3383,11 @@ def main():
                     g = gripper.read()
                     if g is not None and g[2] < GRIPPER_STALE_S:
                         core.set_gripper(dex1_motor_to_urdf(g[0]))
-                        
-                    if track > TRACK_ABORT:
-                        print(f"\nreal arm is {track:.2f} rad away from the command; stopping")
-                        break
-                        
+                    # (The old "track > TRACK_ABORT: break" lived here. Leaving
+                    # the loop stops the motor commands, and in debug mode that
+                    # drops the arm; the push guard above now handles the same
+                    # condition by holding instead.)
+
                 viewer.sync()
                 time.sleep(max(0.0, core.dt - (time.perf_counter() - t0)))
                 
