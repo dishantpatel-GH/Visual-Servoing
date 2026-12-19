@@ -1,0 +1,676 @@
+<mujoco model="hv1v2_tibial_plant">
+  <compiler angle="radian"/>
+
+  <option timestep="0.001" impratio="10" integrator="implicitfast" cone="elliptic"/>
+
+  <size nkey="1"/>
+
+  <visual>
+    <global offwidth="1280" offheight="960"/>
+    <headlight ambient="0.25 0.25 0.25" diffuse="0.35 0.35 0.35"/>
+  </visual>
+
+  <asset>
+    <material name="fixture" shininess="0.6" rgba="0.05 0.05 0.05 1"/>
+    <material name="tibial_plate_6" shininess="0.6" reflectance="0.15" rgba="0.537255 0.505882 0.490196 1"/>
+    <mesh name="pelvis" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/pelvis.STL"/>
+    <mesh name="right_hip_pitch_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_hip_pitch_link.STL"/>
+    <mesh name="right_hip_roll_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_hip_roll_link.STL"/>
+    <mesh name="right_hip_yaw_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_hip_yaw_link.STL"/>
+    <mesh name="right_knee_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_knee_link.STL"/>
+    <mesh name="right_ankle_pitch_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_ankle_pitch_link.STL"/>
+    <mesh name="right_ankle_roll_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_ankle_roll_link.STL"/>
+    <mesh name="left_hip_pitch_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_hip_pitch_link.STL"/>
+    <mesh name="left_hip_roll_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_hip_roll_link.STL"/>
+    <mesh name="left_hip_yaw_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_hip_yaw_link.STL"/>
+    <mesh name="left_knee_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_knee_link.STL"/>
+    <mesh name="left_ankle_pitch_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_ankle_pitch_link.STL"/>
+    <mesh name="left_ankle_roll_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_ankle_roll_link.STL"/>
+    <mesh name="pelvis_imu_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/pelvis_imu_link.STL"/>
+    <mesh name="waist_yaw_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/waist_yaw_link.STL"/>
+    <mesh name="waist_roll_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/waist_roll_link.STL"/>
+    <mesh name="torso_link" content_type="model/stl" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/torso_link.STL"/>
+    <mesh name="right_shoulder_pitch_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_shoulder_pitch_link.STL"/>
+    <mesh name="right_shoulder_roll_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_shoulder_roll_link.STL"/>
+    <mesh name="right_shoulder_yaw_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_shoulder_yaw_link.STL"/>
+    <mesh name="right_elbow_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_elbow_link.STL"/>
+    <mesh name="right_wrist_roll_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_wrist_roll_link.STL"/>
+    <mesh name="right_wrist_pitch_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_wrist_pitch_link.STL"/>
+    <mesh name="right_wrist_yaw_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_wrist_yaw_link.STL"/>
+    <mesh name="left_shoulder_pitch_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_shoulder_pitch_link.STL"/>
+    <mesh name="left_shoulder_roll_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_shoulder_roll_link.STL"/>
+    <mesh name="left_shoulder_yaw_link" content_type="model/stl" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_shoulder_yaw_link.STL"/>
+    <mesh name="left_elbow_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_elbow_link.STL"/>
+    <mesh name="left_wrist_roll_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_wrist_roll_link.STL"/>
+    <mesh name="left_wrist_pitch_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_wrist_pitch_link.STL"/>
+    <mesh name="left_wrist_yaw_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_wrist_yaw_link.STL"/>
+    <mesh name="head_yaw_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/head_yaw_link.STL"/>
+    <mesh name="head_pitch_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/head_pitch_link.STL"/>
+    <mesh name="head_d435i_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/head_d435i_link.STL"/>
+    <mesh name="torso_imu_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/torso_imu_link.STL"/>
+    <mesh name="lidar_link" content_type="model/stl" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/lidar_link.STL"/>
+    <mesh name="Dex1_base_link" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/Dex1_base_link.STL"/>
+    <mesh name="Dex1_finger_link_1" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/Dex1_finger_link_1.STL"/>
+    <mesh name="dex1_col_1" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/dex1_col_1.stl"/>
+    <mesh name="Dex1_finger_link_2" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/Dex1_finger_link_2.STL"/>
+    <mesh name="dex1_col_2" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/dex1_col_2.stl"/>
+    <mesh name="camera_mount" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/camera_mount.STL"/>
+    <mesh name="camera_mount_col_00" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/camera_mount_col_00.STL"/>
+    <mesh name="camera_mount_col_01" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/camera_mount_col_01.STL"/>
+    <mesh name="camera_mount_col_02" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/camera_mount_col_02.STL"/>
+    <mesh name="camera_mount_col_03" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/camera_mount_col_03.STL"/>
+    <mesh name="camera_mount_col_04" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/camera_mount_col_04.STL"/>
+    <mesh name="camera_mount_col_05" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/camera_mount_col_05.STL"/>
+    <mesh name="camera_mount_col_06" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/camera_mount_col_06.STL"/>
+    <mesh name="camera_mount_col_07" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/camera_mount_col_07.STL"/>
+    <mesh name="camera_mount_col_08" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/camera_mount_col_08.STL"/>
+    <mesh name="camera_mount_col_09" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/camera_mount_col_09.STL"/>
+    <mesh name="camera_mount_col_10" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/camera_mount_col_10.STL"/>
+    <mesh name="camera_mount_col_11" file="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/camera_mount_col_11.STL"/>
+    <mesh name="fixture" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture.stl"/>
+    <mesh name="fixture_hull000" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull000.stl"/>
+    <mesh name="fixture_hull001" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull001.stl"/>
+    <mesh name="fixture_hull002" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull002.stl"/>
+    <mesh name="fixture_hull003" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull003.stl"/>
+    <mesh name="fixture_hull004" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull004.stl"/>
+    <mesh name="fixture_hull005" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull005.stl"/>
+    <mesh name="fixture_hull006" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull006.stl"/>
+    <mesh name="fixture_hull007" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull007.stl"/>
+    <mesh name="fixture_hull008" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull008.stl"/>
+    <mesh name="fixture_hull009" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull009.stl"/>
+    <mesh name="fixture_hull010" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull010.stl"/>
+    <mesh name="fixture_hull011" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull011.stl"/>
+    <mesh name="fixture_hull012" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull012.stl"/>
+    <mesh name="fixture_hull013" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull013.stl"/>
+    <mesh name="fixture_hull014" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull014.stl"/>
+    <mesh name="fixture_hull015" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull015.stl"/>
+    <mesh name="fixture_hull016" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull016.stl"/>
+    <mesh name="fixture_hull017" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull017.stl"/>
+    <mesh name="fixture_hull018" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull018.stl"/>
+    <mesh name="fixture_hull019" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull019.stl"/>
+    <mesh name="fixture_hull020" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull020.stl"/>
+    <mesh name="fixture_hull021" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull021.stl"/>
+    <mesh name="fixture_hull022" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull022.stl"/>
+    <mesh name="fixture_hull023" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull023.stl"/>
+    <mesh name="fixture_hull024" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull024.stl"/>
+    <mesh name="fixture_hull025" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull025.stl"/>
+    <mesh name="fixture_hull026" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull026.stl"/>
+    <mesh name="fixture_hull027" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull027.stl"/>
+    <mesh name="fixture_hull028" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull028.stl"/>
+    <mesh name="fixture_hull029" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull029.stl"/>
+    <mesh name="fixture_hull030" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull030.stl"/>
+    <mesh name="fixture_hull031" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull031.stl"/>
+    <mesh name="fixture_hull032" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull032.stl"/>
+    <mesh name="fixture_hull033" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull033.stl"/>
+    <mesh name="fixture_hull034" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull034.stl"/>
+    <mesh name="fixture_hull035" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull035.stl"/>
+    <mesh name="fixture_hull036" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull036.stl"/>
+    <mesh name="fixture_hull037" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull037.stl"/>
+    <mesh name="fixture_hull038" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull038.stl"/>
+    <mesh name="fixture_hull039" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull039.stl"/>
+    <mesh name="fixture_hull040" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull040.stl"/>
+    <mesh name="fixture_hull041" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull041.stl"/>
+    <mesh name="fixture_hull042" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull042.stl"/>
+    <mesh name="fixture_hull043" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull043.stl"/>
+    <mesh name="fixture_hull044" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull044.stl"/>
+    <mesh name="fixture_hull045" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull045.stl"/>
+    <mesh name="fixture_hull046" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull046.stl"/>
+    <mesh name="fixture_hull047" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull047.stl"/>
+    <mesh name="fixture_hull048" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull048.stl"/>
+    <mesh name="fixture_hull049" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull049.stl"/>
+    <mesh name="fixture_hull050" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull050.stl"/>
+    <mesh name="fixture_hull051" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull051.stl"/>
+    <mesh name="fixture_hull052" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull052.stl"/>
+    <mesh name="fixture_hull053" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull053.stl"/>
+    <mesh name="fixture_hull054" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull054.stl"/>
+    <mesh name="fixture_hull055" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull055.stl"/>
+    <mesh name="fixture_hull056" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull056.stl"/>
+    <mesh name="fixture_hull057" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull057.stl"/>
+    <mesh name="fixture_hull058" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull058.stl"/>
+    <mesh name="fixture_hull059" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull059.stl"/>
+    <mesh name="fixture_hull060" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull060.stl"/>
+    <mesh name="fixture_hull061" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull061.stl"/>
+    <mesh name="fixture_hull062" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull062.stl"/>
+    <mesh name="fixture_hull063" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull063.stl"/>
+    <mesh name="fixture_hull064" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull064.stl"/>
+    <mesh name="fixture_hull065" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull065.stl"/>
+    <mesh name="fixture_hull066" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull066.stl"/>
+    <mesh name="fixture_hull067" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull067.stl"/>
+    <mesh name="fixture_hull068" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull068.stl"/>
+    <mesh name="fixture_hull069" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull069.stl"/>
+    <mesh name="fixture_hull070" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull070.stl"/>
+    <mesh name="fixture_hull071" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/fixture_hull071.stl"/>
+    <mesh name="tibial_plate_6" content_type="model/stl" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6.stl"/>
+    <mesh name="tibial_plate_6_hull000" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull000.stl"/>
+    <mesh name="tibial_plate_6_hull001" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull001.stl"/>
+    <mesh name="tibial_plate_6_hull002" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull002.stl"/>
+    <mesh name="tibial_plate_6_hull003" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull003.stl"/>
+    <mesh name="tibial_plate_6_hull004" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull004.stl"/>
+    <mesh name="tibial_plate_6_hull005" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull005.stl"/>
+    <mesh name="tibial_plate_6_hull006" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull006.stl"/>
+    <mesh name="tibial_plate_6_hull007" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull007.stl"/>
+    <mesh name="tibial_plate_6_hull008" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull008.stl"/>
+    <mesh name="tibial_plate_6_hull009" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull009.stl"/>
+    <mesh name="tibial_plate_6_hull010" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull010.stl"/>
+    <mesh name="tibial_plate_6_hull011" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull011.stl"/>
+    <mesh name="tibial_plate_6_hull012" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull012.stl"/>
+    <mesh name="tibial_plate_6_hull013" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull013.stl"/>
+    <mesh name="tibial_plate_6_hull014" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull014.stl"/>
+    <mesh name="tibial_plate_6_hull015" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull015.stl"/>
+    <mesh name="tibial_plate_6_hull016" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull016.stl"/>
+    <mesh name="tibial_plate_6_hull017" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull017.stl"/>
+    <mesh name="tibial_plate_6_hull018" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull018.stl"/>
+    <mesh name="tibial_plate_6_hull019" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull019.stl"/>
+    <mesh name="tibial_plate_6_hull020" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull020.stl"/>
+    <mesh name="tibial_plate_6_hull021" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull021.stl"/>
+    <mesh name="tibial_plate_6_hull022" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull022.stl"/>
+    <mesh name="tibial_plate_6_hull023" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull023.stl"/>
+    <mesh name="tibial_plate_6_hull024" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull024.stl"/>
+    <mesh name="tibial_plate_6_hull025" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull025.stl"/>
+    <mesh name="tibial_plate_6_hull026" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull026.stl"/>
+    <mesh name="tibial_plate_6_hull027" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull027.stl"/>
+    <mesh name="tibial_plate_6_hull028" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull028.stl"/>
+    <mesh name="tibial_plate_6_hull029" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull029.stl"/>
+    <mesh name="tibial_plate_6_hull030" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull030.stl"/>
+    <mesh name="tibial_plate_6_hull031" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull031.stl"/>
+    <mesh name="tibial_plate_6_hull032" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull032.stl"/>
+    <mesh name="tibial_plate_6_hull033" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull033.stl"/>
+    <mesh name="tibial_plate_6_hull034" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull034.stl"/>
+    <mesh name="tibial_plate_6_hull035" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull035.stl"/>
+    <mesh name="tibial_plate_6_hull036" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull036.stl"/>
+    <mesh name="tibial_plate_6_hull037" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull037.stl"/>
+    <mesh name="tibial_plate_6_hull038" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull038.stl"/>
+    <mesh name="tibial_plate_6_hull039" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull039.stl"/>
+    <mesh name="tibial_plate_6_hull040" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull040.stl"/>
+    <mesh name="tibial_plate_6_hull041" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull041.stl"/>
+    <mesh name="tibial_plate_6_hull042" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull042.stl"/>
+    <mesh name="tibial_plate_6_hull043" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull043.stl"/>
+    <mesh name="tibial_plate_6_hull044" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull044.stl"/>
+    <mesh name="tibial_plate_6_hull045" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull045.stl"/>
+    <mesh name="tibial_plate_6_hull046" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull046.stl"/>
+    <mesh name="tibial_plate_6_hull047" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull047.stl"/>
+    <mesh name="tibial_plate_6_hull048" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull048.stl"/>
+    <mesh name="tibial_plate_6_hull049" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull049.stl"/>
+    <mesh name="tibial_plate_6_hull050" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull050.stl"/>
+    <mesh name="tibial_plate_6_hull051" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull051.stl"/>
+    <mesh name="tibial_plate_6_hull052" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull052.stl"/>
+    <mesh name="tibial_plate_6_hull053" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull053.stl"/>
+    <mesh name="tibial_plate_6_hull054" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull054.stl"/>
+    <mesh name="tibial_plate_6_hull055" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull055.stl"/>
+    <mesh name="tibial_plate_6_hull056" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull056.stl"/>
+    <mesh name="tibial_plate_6_hull057" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull057.stl"/>
+    <mesh name="tibial_plate_6_hull058" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull058.stl"/>
+    <mesh name="tibial_plate_6_hull059" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull059.stl"/>
+    <mesh name="tibial_plate_6_hull060" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull060.stl"/>
+    <mesh name="tibial_plate_6_hull061" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull061.stl"/>
+    <mesh name="tibial_plate_6_hull062" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull062.stl"/>
+    <mesh name="tibial_plate_6_hull063" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull063.stl"/>
+    <mesh name="tibial_plate_6_hull064" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull064.stl"/>
+    <mesh name="tibial_plate_6_hull065" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull065.stl"/>
+    <mesh name="tibial_plate_6_hull066" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull066.stl"/>
+    <mesh name="tibial_plate_6_hull067" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull067.stl"/>
+    <mesh name="tibial_plate_6_hull068" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull068.stl"/>
+    <mesh name="tibial_plate_6_hull069" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull069.stl"/>
+    <mesh name="tibial_plate_6_hull070" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull070.stl"/>
+    <mesh name="tibial_plate_6_hull071" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull071.stl"/>
+    <mesh name="tibial_plate_6_hull072" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull072.stl"/>
+    <mesh name="tibial_plate_6_hull073" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull073.stl"/>
+    <mesh name="tibial_plate_6_hull074" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull074.stl"/>
+    <mesh name="tibial_plate_6_hull075" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull075.stl"/>
+    <mesh name="tibial_plate_6_hull076" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull076.stl"/>
+    <mesh name="tibial_plate_6_hull077" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull077.stl"/>
+    <mesh name="tibial_plate_6_hull078" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull078.stl"/>
+    <mesh name="tibial_plate_6_hull079" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull079.stl"/>
+    <mesh name="tibial_plate_6_hull080" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull080.stl"/>
+    <mesh name="tibial_plate_6_hull081" file="/home/dishant/Documents/Mujoco_VS/g1_tibial_scene/meshes/tibial_plate_6_hull081.stl"/>
+  </asset>
+
+  <worldbody>
+    <geom name="floor" size="3 3 0.1" type="plane" rgba="0.3 0.33 0.38 1"/>
+    <light pos="1 -0.8 3" dir="-0.276172 0.276172 -0.920575" diffuse="0.6 0.6 0.6"/>
+    <light pos="-0.8 0.8 2.8" dir="0.276172 -0.276172 -0.920575" diffuse="0.25 0.25 0.25"/>
+    <body name="pelvis" pos="0 0 0.994533">
+      <inertial pos="-0.000674037 1.93734e-05 -0.0104755" quat="0.498771 0.49949 0.49947 0.502262" mass="8.48339" diaginertia="0.0160814 0.0149101 0.0125803"/>
+      <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.866667 0.909804 1 1" density="0" mesh="pelvis"/>
+      <geom type="mesh" group="3" rgba="0.866667 0.909804 1 1" mesh="pelvis"/>
+      <body name="right_hip_pitch_link" pos="0 -0.10436 -0.05425" quat="-9.50685e-07 -3.54805e-06 -0.965927 -0.258816">
+        <inertial pos="-0.00176694 -0.0612266 0.0723038" quat="0.956981 0.28905 -0.0178166 -0.017869" mass="3.05884" diaginertia="0.00640231 0.00484878 0.00378017"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.866667 0.909804 1 1" density="0" mesh="right_hip_pitch_link"/>
+        <geom type="mesh" group="3" rgba="0.866667 0.909804 1 1" mesh="right_hip_pitch_link"/>
+        <body name="right_hip_roll_link" pos="-0.043 -0.066 0.08" quat="-9.50685e-07 -3.54805e-06 -0.965927 -0.258816">
+          <inertial pos="-0.00198947 -0.000568815 -0.0384047" quat="0.934133 -0.0469041 0.353694 0.00982591" mass="1.04264" diaginertia="0.0041407 0.00326777 0.00261846"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.866667 0.909804 1 1" density="0" mesh="right_hip_roll_link"/>
+          <geom type="mesh" group="3" rgba="0.866667 0.909804 1 1" mesh="right_hip_roll_link"/>
+          <body name="right_hip_yaw_link" pos="-0.043 0 -0.08">
+            <inertial pos="0.0167107 0.0115214 -0.119795" quat="0.712539 0.00564764 -0.00577778 0.701586" mass="7.81402" diaginertia="0.035184 0.0303355 0.012681"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.894118 0.894118 0.894118 1" density="0" mesh="right_hip_yaw_link"/>
+            <geom type="mesh" group="3" rgba="0.894118 0.894118 0.894118 1" mesh="right_hip_yaw_link"/>
+            <body name="right_knee_link" pos="0 0 -0.31">
+              <inertial pos="-0.00281885 0.000575754 -0.162473" quat="0.99996 -0.00187107 0.00866805 -0.00150342" mass="4.86335" diaginertia="0.0213329 0.0200793 0.00358249"/>
+              <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.501961 0.501961 0.501961 1" density="0" mesh="right_knee_link"/>
+              <geom type="mesh" group="3" rgba="0.501961 0.501961 0.501961 1" mesh="right_knee_link"/>
+              <body name="right_ankle_pitch_link" pos="0 0 -0.39">
+                <inertial pos="-2.56134e-05 1.99108e-08 -0.0128181" quat="0.706959 0.0144474 0.0144488 0.706959" mass="0.201365" diaginertia="3.38058e-05 3.1565e-05 2.22994e-05"/>
+                <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.909804 0.443137 0.0313726 1" density="0" mesh="right_ankle_pitch_link"/>
+                <geom type="mesh" group="3" rgba="0.909804 0.443137 0.0313726 1" mesh="right_ankle_pitch_link"/>
+                <body name="right_ankle_roll_link" pos="0.024792 0 -0.020016" quat="1 0 0.000315175 0">
+                  <inertial pos="0.0307715 0.00010368 -0.0170471" quat="1.29572e-05 0.703549 -7.19116e-06 0.710646" mass="1.22637" diaginertia="0.00482795 0.00408667 0.000829702"/>
+                  <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.866667 0.909804 1 1" density="0" mesh="right_ankle_roll_link"/>
+                  <geom type="mesh" group="3" rgba="0.866667 0.909804 1 1" mesh="right_ankle_roll_link"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="left_hip_pitch_link" pos="0 0.10436 -0.05425" quat="0.965926 -0.25882 0 0">
+        <inertial pos="0.00176695 0.0610002 -0.0723561" quat="0.958785 0.283042 -0.0178892 -0.0172597" mass="3.05884" diaginertia="0.00640214 0.00483769 0.00379142"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.866667 0.909804 1 1" density="0" mesh="left_hip_pitch_link"/>
+        <geom type="mesh" group="3" rgba="0.866667 0.909804 1 1" mesh="left_hip_pitch_link"/>
+        <body name="left_hip_roll_link" pos="0.043 0.066 -0.08" quat="0.965926 0.25882 0 0">
+          <inertial pos="-0.00199322 0.000566019 -0.0384058" quat="0.934122 0.0471906 0.353682 -0.0098819" mass="1.04259" diaginertia="0.00414028 0.00326765 0.00261822"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.866667 0.909804 1 1" density="0" mesh="left_hip_roll_link"/>
+          <geom type="mesh" group="3" rgba="0.866667 0.909804 1 1" mesh="left_hip_roll_link"/>
+          <body name="left_hip_yaw_link" pos="-0.043 0 -0.08">
+            <inertial pos="0.0167339 -0.0114497 -0.119806" quat="0.702414 -0.00641056 0.00525885 0.711721" mass="7.81489" diaginertia="0.0351774 0.0303234 0.0126854"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.776471 0.756863 0.737255 1" density="0" mesh="left_hip_yaw_link"/>
+            <geom type="mesh" group="3" rgba="0.776471 0.756863 0.737255 1" mesh="left_hip_yaw_link"/>
+            <body name="left_knee_link" pos="0.011891 0 -0.31067">
+              <inertial pos="-0.0146984 -0.000536454 -0.161677" quat="0.99996 0.00194651 0.00876121 0.000389061" mass="4.86561" diaginertia="0.0213342 0.0200806 0.0035825"/>
+              <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.752941 0.752941 0.752941 1" density="0" mesh="left_knee_link"/>
+              <geom type="mesh" group="3" rgba="0.752941 0.752941 0.752941 1" mesh="left_knee_link"/>
+              <body name="left_ankle_pitch_link" pos="-0.011891 0 -0.38933">
+                <inertial pos="-5.17967e-05 1.29289e-10 -0.0127974" quat="0.706959 0.0144734 0.0144734 0.706959" mass="0.200785" diaginertia="3.37869e-05 3.15299e-05 2.22805e-05"/>
+                <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.94902 0.909804 1" density="0" mesh="left_ankle_pitch_link"/>
+                <geom type="mesh" group="3" rgba="1 0.94902 0.909804 1" mesh="left_ankle_pitch_link"/>
+                <body name="left_ankle_roll_link" pos="0.025068 0 -0.02">
+                  <inertial pos="0.0304842 0.000103678 -0.0170822" quat="1.29315e-05 0.703773 -7.18601e-06 0.710425" mass="1.22637" diaginertia="0.00482794 0.00408667 0.000829702"/>
+                  <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.866667 0.909804 1 1" density="0" mesh="left_ankle_roll_link"/>
+                  <geom type="mesh" group="3" rgba="0.866667 0.909804 1 1" mesh="left_ankle_roll_link"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="pelvis_imu_link" pos="0 0 -0.02">
+        <inertial pos="1.38068e-05 7.19945e-05 0.00105544" quat="-0.158186 0.689186 0.158186 0.689186" mass="0.000982411" diaginertia="6.96336e-08 4.10963e-08 2.87938e-08"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.894118 0.894118 0.894118 1" density="0" mesh="pelvis_imu_link"/>
+        <geom type="mesh" group="3" rgba="0.894118 0.894118 0.894118 1" mesh="pelvis_imu_link"/>
+      </body>
+      <body name="waist_yaw_link" pos="0 0 0.0925">
+        <inertial pos="0.0039892 1.06996e-09 0.0256716" quat="0.476588 0.475031 -0.523881 0.522262" mass="0.784807" diaginertia="0.000965087 0.000593052 0.0004415"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.866667 0.866667 0.890196 1" density="0" mesh="waist_yaw_link"/>
+        <geom type="mesh" group="3" rgba="0.866667 0.866667 0.890196 1" mesh="waist_yaw_link"/>
+        <body name="waist_roll_link" pos="0 0 0.0565">
+          <inertial pos="-0.00202701 -9.83708e-10 0.00306317" quat="0.500415 0.499584 0.499584 0.500415" mass="0.324628" diaginertia="7.51333e-05 7.04584e-05 4.64754e-05"/>
+          <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.615686 0.643137 0.67451 1" density="0" mesh="waist_roll_link"/>
+          <geom type="mesh" group="3" rgba="0.615686 0.643137 0.67451 1" mesh="waist_roll_link"/>
+          <body name="torso_link">
+            <inertial pos="-0.0054077 3.6837e-05 0.22455" quat="0.482473 0.516878 0.517199 0.482247" mass="25.55" diaginertia="0.111 0.079993 0.0777"/>
+            <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.75294 0.75294 0.75294 1" density="0" mesh="torso_link"/>
+            <geom type="mesh" group="3" rgba="0.75294 0.75294 0.75294 1" mesh="torso_link"/>
+            <body name="right_shoulder_pitch_link" pos="-0.01 -0.167 0.3235" gravcomp="1">
+              <inertial pos="-0.00181625 -0.0658898 -0.0141257" quat="0.999349 -0.0359338 0.00261029 -0.00207212" mass="1.90611" diaginertia="0.00236555 0.00209887 0.00169615"/>
+              <joint name="right_shoulder_pitch_joint" range="-2.62 1.83" actuatorfrcrange="-43 43" armature="0.01" damping="1" frictionloss="0.1" axis="0 1 0"/>
+              <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.894118 0.894118 0.894118 1" density="0" mesh="right_shoulder_pitch_link"/>
+              <geom type="mesh" contype="0" conaffinity="0" group="3" rgba="0.894118 0.894118 0.894118 1" mesh="right_shoulder_pitch_link"/>
+              <body name="right_shoulder_roll_link" pos="0.035 -0.069 -0.015" gravcomp="1">
+                <inertial pos="-0.0295728 0.000600157 -0.103124" quat="0.998006 0.0242932 0.0581494 -0.00353298" mass="2.14672" diaginertia="0.00382866 0.00306029 0.00268741"/>
+                <joint name="right_shoulder_roll_joint" range="-3.25 0.17" actuatorfrcrange="-43 43" armature="0.01" damping="1" frictionloss="0.1" axis="1 0 0"/>
+                <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.894118 0.894118 0.894118 1" density="0" mesh="right_shoulder_roll_link"/>
+                <geom type="mesh" contype="0" conaffinity="0" group="3" rgba="0.894118 0.894118 0.894118 1" mesh="right_shoulder_roll_link"/>
+                <body name="right_shoulder_yaw_link" pos="-0.035 0 -0.151" gravcomp="1">
+                  <inertial pos="0.00561228 0.00256219 -0.141585" quat="0.708265 -0.0179739 -0.0105508 0.705639" mass="2.42967" diaginertia="0.00651076 0.00532597 0.00259727"/>
+                  <joint name="right_shoulder_yaw_joint" range="-2.97 2.97" actuatorfrcrange="-43 43" armature="0.01" damping="1" frictionloss="0.1"/>
+                  <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.894118 0.894118 0.894118 1" density="0" mesh="right_shoulder_yaw_link"/>
+                  <geom type="mesh" contype="0" conaffinity="0" group="3" rgba="0.894118 0.894118 0.894118 1" mesh="right_shoulder_yaw_link"/>
+                  <body name="right_elbow_link" pos="0.01 -0.033 -0.175" gravcomp="1">
+                    <inertial pos="0.0873596 0.0243844 -0.00760427" quat="0.442952 0.49377 0.558931 0.497575" mass="1.43381" diaginertia="0.00245978 0.00206609 0.00122252"/>
+                    <joint name="right_elbow_joint" range="-0.98 3.14" actuatorfrcrange="-43 43" armature="0.01" damping="1" frictionloss="0.1" axis="0 1 0"/>
+                    <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.894118 0.894118 0.894118 1" density="0" mesh="right_elbow_link"/>
+                    <geom type="mesh" contype="0" group="3" solref="0.004" solimp="0.95 0.99" rgba="0.894118 0.894118 0.894118 1" mesh="right_elbow_link"/>
+                    <body name="right_wrist_roll_link" pos="0.138 0.033 -0.01" gravcomp="1">
+                      <inertial pos="0.039103 -0.00444812 4.27209e-05" quat="0.495556 0.477989 0.517826 0.507747" mass="1.22322" diaginertia="0.000860527 0.000756131 0.000663928"/>
+                      <joint name="right_wrist_roll_joint" range="-2.62 2.62" actuatorfrcrange="-20 20" armature="0.01" damping="1" frictionloss="0.1" axis="1 0 0"/>
+                      <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.866667 0.909804 1 1" density="0" mesh="right_wrist_roll_link"/>
+                      <geom type="mesh" contype="0" group="3" solref="0.004" solimp="0.95 0.99" rgba="0.866667 0.909804 1 1" mesh="right_wrist_roll_link"/>
+                      <body name="right_wrist_pitch_link" pos="0.133 -0.0445 0" gravcomp="1">
+                        <inertial pos="-3.43321e-05 0.0447266 0.00173244" quat="0.768649 0.62973 -0.101639 0.0478294" mass="0.551495" diaginertia="0.000316715 0.000295862 0.000281915"/>
+                        <joint name="right_wrist_pitch_joint" range="-0.52 0.52" actuatorfrcrange="-10.5 10.5" armature="0.01" damping="1" frictionloss="0.1" axis="0 1 0"/>
+                        <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.866667 0.909804 1 1" density="0" mesh="right_wrist_pitch_link"/>
+                        <geom type="mesh" contype="0" group="3" solref="0.004" solimp="0.95 0.99" rgba="0.866667 0.909804 1 1" mesh="right_wrist_pitch_link"/>
+                        <body name="right_wrist_yaw_link" pos="0 0.0445 0.0305" gravcomp="1">
+                          <inertial pos="0.0241269 2.59835e-08 -0.0279882" quat="0.706999 0.0123493 0.0123445 0.706999" mass="0.0998895" diaginertia="4.44758e-05 4.06904e-05 2.70899e-05"/>
+                          <joint name="right_wrist_yaw_joint" range="-1.08 1.08" actuatorfrcrange="-10.5 10.5" armature="0.01" damping="1" frictionloss="0.1"/>
+                          <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.866667 0.866667 0.890196 1" density="0" mesh="right_wrist_yaw_link"/>
+                          <geom type="mesh" contype="0" group="3" solref="0.004" solimp="0.95 0.99" rgba="0.866667 0.866667 0.890196 1" mesh="right_wrist_yaw_link"/>
+                          <body name="right_dex1_base_link" pos="0.05 0 -0.031" gravcomp="1">
+                            <inertial pos="0.043853 -0.0001306 1.4003e-05" quat="0.999987 -0.000931982 0.000113867 0.00500536" mass="0.19138" diaginertia="7.48436e-05 5.86084e-05 3.93639e-05"/>
+                            <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.79216 0.81961 0.93333 1" density="0" mesh="Dex1_base_link"/>
+                            <geom type="mesh" contype="0" group="3" solref="0.004" solimp="0.95 0.99" rgba="0.79216 0.81961 0.93333 1" mesh="Dex1_base_link"/>
+                            <site name="right_tcp" size="0.004" pos="0.1035 0 0" rgba="0 1 1 1"/>
+                            <body name="right_dex1_finger_link_1" gravcomp="1">
+                              <inertial pos="0.073453 -0.011173 0.0086355" quat="0.473767 0.495457 -0.502004 0.527313" mass="0.086783" diaginertia="3.60512e-05 2.55693e-05 1.45244e-05"/>
+                              <joint name="right_dex1_finger_joint_1" type="slide" range="-0.023 0.0245" actuatorfrcrange="-20 20" damping="2" axis="0 -1 0"/>
+                              <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.41176 0.41176 0.41176 1" density="0" mesh="Dex1_finger_link_1"/>
+                              <geom type="mesh" contype="0" condim="4" group="3" solref="0.004" solimp="0.95 0.99" rgba="0.41176 0.41176 0.41176 1" mesh="dex1_col_1"/>
+                            </body>
+                            <body name="right_dex1_finger_link_2" gravcomp="1">
+                              <inertial pos="0.073453 0.011173 -0.0086355" quat="0.527313 0.502004 -0.495457 0.473767" mass="0.086783" diaginertia="3.60512e-05 2.55693e-05 1.45244e-05"/>
+                              <joint name="right_dex1_finger_joint_2" type="slide" range="-0.023 0.0245" actuatorfrcrange="-20 20" damping="2" axis="0 1 0"/>
+                              <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.89804 0.91765 0.92941 1" density="0" mesh="Dex1_finger_link_2"/>
+                              <geom type="mesh" contype="0" condim="4" group="3" solref="0.004" solimp="0.95 0.99" rgba="0.89804 0.91765 0.92941 1" mesh="dex1_col_2"/>
+                            </body>
+                            <body name="right_camera_mount" gravcomp="1">
+                              <inertial pos="0.137089 3.14394e-07 0.0674894" quat="0.564359 0.426027 0.426027 0.564359" mass="0.083" diaginertia="0.000870235 0.000817104 8.83594e-05"/>
+                              <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.13 0.13 0.14 1" density="0" mesh="camera_mount"/>
+                              <geom type="mesh" contype="0" group="3" solref="0.004" solimp="0.95 0.99" rgba="0.13 0.13 0.14 1" mesh="camera_mount_col_00"/>
+                              <geom type="mesh" contype="0" group="3" solref="0.004" solimp="0.95 0.99" rgba="0.13 0.13 0.14 1" mesh="camera_mount_col_01"/>
+                              <geom type="mesh" contype="0" group="3" solref="0.004" solimp="0.95 0.99" rgba="0.13 0.13 0.14 1" mesh="camera_mount_col_02"/>
+                              <geom type="mesh" contype="0" group="3" solref="0.004" solimp="0.95 0.99" rgba="0.13 0.13 0.14 1" mesh="camera_mount_col_03"/>
+                              <geom type="mesh" contype="0" group="3" solref="0.004" solimp="0.95 0.99" rgba="0.13 0.13 0.14 1" mesh="camera_mount_col_04"/>
+                              <geom type="mesh" contype="0" group="3" solref="0.004" solimp="0.95 0.99" rgba="0.13 0.13 0.14 1" mesh="camera_mount_col_05"/>
+                              <geom type="mesh" contype="0" group="3" solref="0.004" solimp="0.95 0.99" rgba="0.13 0.13 0.14 1" mesh="camera_mount_col_06"/>
+                              <geom type="mesh" contype="0" group="3" solref="0.004" solimp="0.95 0.99" rgba="0.13 0.13 0.14 1" mesh="camera_mount_col_07"/>
+                              <geom type="mesh" contype="0" group="3" solref="0.004" solimp="0.95 0.99" rgba="0.13 0.13 0.14 1" mesh="camera_mount_col_08"/>
+                              <geom type="mesh" contype="0" group="3" solref="0.004" solimp="0.95 0.99" rgba="0.13 0.13 0.14 1" mesh="camera_mount_col_09"/>
+                              <geom type="mesh" contype="0" group="3" solref="0.004" solimp="0.95 0.99" rgba="0.13 0.13 0.14 1" mesh="camera_mount_col_10"/>
+                              <geom type="mesh" contype="0" group="3" solref="0.004" solimp="0.95 0.99" rgba="0.13 0.13 0.14 1" mesh="camera_mount_col_11"/>
+                            </body>
+                            <body name="right_d405_body" pos="0.23968 0 0.079136" quat="0.230211 -0.668583 -0.668583 0.230211" gravcomp="1">
+                              <inertial pos="0 0 0" quat="0.5 0.5 -0.5 0.5" mass="0.06" diaginertia="1.764e-05 1.1465e-05 1.1465e-05"/>
+                              <geom size="0.021 0.021 0.0115" type="box" contype="0" conaffinity="0" group="1" rgba="0.75 0.76 0.78 1" density="0"/>
+                              <geom size="0.021 0.021 0.0115" type="box" contype="0" group="3" solref="0.004" solimp="0.95 0.99" rgba="0.75 0.76 0.78 1"/>
+                            </body>
+                            <body name="right_hand_cam_optical" pos="0.231984 -0.00875 0.0692859" quat="0.230211 -0.668583 -0.668583 0.230211" gravcomp="1">
+                              <camera name="hand_cam" quat="0 1 0 0" resolution="848 480" fovy="58"/>
+                            </body>
+                          </body>
+                        </body>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+            <body name="left_shoulder_pitch_link" pos="-0.01 0.167 0.3235" quat="0.997189 0 0.0749297 0">
+              <inertial pos="-0.00181589 0.0658402 -0.0142432" quat="0.9993 0.0372907 -0.00081022 0.00280473" mass="1.90615" diaginertia="0.00236546 0.00209924 0.00169577"/>
+              <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.894118 0.894118 0.894118 1" density="0" mesh="left_shoulder_pitch_link"/>
+              <geom type="mesh" group="3" rgba="0.894118 0.894118 0.894118 1" mesh="left_shoulder_pitch_link"/>
+              <body name="left_shoulder_roll_link" pos="0.035 0.069 -0.015" quat="0.998201 0.059964 0 0">
+                <inertial pos="-0.0295864 -0.000699047 -0.103125" quat="0.99785 -0.0299749 0.0582043 0.00309882" mass="2.1467" diaginertia="0.00382837 0.003061 0.00268699"/>
+                <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.894118 0.894118 0.894118 1" density="0" mesh="left_shoulder_roll_link"/>
+                <geom type="mesh" group="3" rgba="0.894118 0.894118 0.894118 1" mesh="left_shoulder_roll_link"/>
+                <body name="left_shoulder_yaw_link" pos="-0.035 0 -0.151">
+                  <inertial pos="0.0055109 -0.00257698 -0.141608" quat="0.706421 -0.0107449 -0.017956 0.707482" mass="2.42877" diaginertia="0.00650976 0.00532427 0.00259764"/>
+                  <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.894118 0.894118 0.894118 1" density="0" mesh="left_shoulder_yaw_link"/>
+                  <geom type="mesh" group="3" rgba="0.894118 0.894118 0.894118 1" mesh="left_shoulder_yaw_link"/>
+                  <body name="left_elbow_link" pos="0.01 0.033 -0.175" quat="0.810963 0 0.585097 0">
+                    <inertial pos="0.0876719 -0.0244537 -0.00776401" quat="0.499497 0.558534 0.490704 0.444693" mass="1.42936" diaginertia="0.00244233 0.00204904 0.00122049"/>
+                    <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.894118 0.894118 0.894118 1" density="0" mesh="left_elbow_link"/>
+                    <geom type="mesh" group="3" rgba="0.894118 0.894118 0.894118 1" mesh="left_elbow_link"/>
+                    <body name="left_wrist_roll_link" pos="0.138 -0.033 -0.01">
+                      <inertial pos="0.039103 0.00444813 -4.74057e-05" quat="0.517828 0.507744 0.495559 0.477986" mass="1.22322" diaginertia="0.000860528 0.00075613 0.000663928"/>
+                      <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.866667 0.909804 1 1" density="0" mesh="left_wrist_roll_link"/>
+                      <geom type="mesh" group="3" rgba="0.866667 0.909804 1 1" mesh="left_wrist_roll_link"/>
+                      <body name="left_wrist_pitch_link" pos="0.133 0.0445 0">
+                        <inertial pos="-0.000732943 -0.0440217 0.00173244" quat="0.821772 0.563994 0.0768298 -0.0264338" mass="0.551495" diaginertia="0.000316389 0.000298172 0.000279931"/>
+                        <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.894118 0.894118 0.894118 1" density="0" mesh="left_wrist_pitch_link"/>
+                        <geom type="mesh" group="3" rgba="0.894118 0.894118 0.894118 1" mesh="left_wrist_pitch_link"/>
+                        <body name="left_wrist_yaw_link" pos="0 -0.0445 0.0305">
+                          <inertial pos="0.0241269 3.00311e-10 -0.0279883" quat="0.706999 0.0123469 0.0123469 0.706999" mass="0.0998894" diaginertia="4.44757e-05 4.06902e-05 2.70898e-05"/>
+                          <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.866667 0.866667 0.890196 1" density="0" mesh="left_wrist_yaw_link"/>
+                          <geom type="mesh" group="3" rgba="0.866667 0.866667 0.890196 1" mesh="left_wrist_yaw_link"/>
+                          <body name="left_dex1_base_link" pos="0.05 0 -0.031">
+                            <inertial pos="0.043853 -0.0001306 1.4003e-05" quat="0.999987 -0.000931982 0.000113867 0.00500536" mass="0.19138" diaginertia="7.48436e-05 5.86084e-05 3.93639e-05"/>
+                            <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.79216 0.81961 0.93333 1" density="0" mesh="Dex1_base_link"/>
+                            <geom type="mesh" group="3" rgba="0.79216 0.81961 0.93333 1" mesh="Dex1_base_link"/>
+                            <site name="left_tcp" size="0.004" pos="0.1035 0 0" rgba="0 1 1 1"/>
+                            <body name="left_dex1_finger_link_1" pos="0 -0.024 0">
+                              <inertial pos="0.073453 -0.011173 0.0086355" quat="0.473767 0.495457 -0.502004 0.527313" mass="0.086783" diaginertia="3.60512e-05 2.55693e-05 1.45244e-05"/>
+                              <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.41176 0.41176 0.41176 1" density="0" mesh="Dex1_finger_link_1"/>
+                              <geom type="mesh" group="3" rgba="0.41176 0.41176 0.41176 1" mesh="dex1_col_1"/>
+                            </body>
+                            <body name="left_dex1_finger_link_2" pos="0 0.024 0">
+                              <inertial pos="0.073453 0.011173 -0.0086355" quat="0.527313 0.502004 -0.495457 0.473767" mass="0.086783" diaginertia="3.60512e-05 2.55693e-05 1.45244e-05"/>
+                              <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.89804 0.91765 0.92941 1" density="0" mesh="Dex1_finger_link_2"/>
+                              <geom type="mesh" group="3" rgba="0.89804 0.91765 0.92941 1" mesh="dex1_col_2"/>
+                            </body>
+                          </body>
+                        </body>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+            <body name="head_yaw_link" pos="0.0099 0 0.3935" quat="0.628829 0 0 0.777544">
+              <inertial pos="-0.00107697 9.95508e-05 0.0356752" quat="0.524795 0.788073 0.234436 -0.220388" mass="0.55129" diaginertia="0.000309982 0.000299655 0.000287129"/>
+              <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.866667 0.909804 1 1" density="0" mesh="head_yaw_link"/>
+              <geom type="mesh" group="3" rgba="0.866667 0.909804 1 1" mesh="head_yaw_link"/>
+              <body name="head_pitch_link" pos="0.029337 -0.0062731 0.038" quat="0.621768 0.116195 0.093971 -0.768813">
+                <inertial pos="0.026427 -0.030019 0.094268" quat="0.967556 0.0034139 -0.25263 0.00159566" mass="0.85048" diaginertia="0.00336579 0.00256655 0.00156116"/>
+                <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.86667 0.9098 1 1" density="0" mesh="head_pitch_link"/>
+                <geom type="mesh" group="3" rgba="0.86667 0.9098 1 1" mesh="head_pitch_link"/>
+                <body name="head_d435i_link" pos="0.067836 -0.03 0.1971">
+                  <inertial pos="0.0102145 -0.00111134 -0.00711828" quat="0.628496 0.617463 -0.337261 0.331642" mass="0.0457683" diaginertia="2.78871e-05 2.75975e-05 4.14296e-06"/>
+                  <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.894118 0.894118 0.894118 1" density="0" mesh="head_d435i_link"/>
+                  <geom type="mesh" group="3" rgba="0.894118 0.894118 0.894118 1" mesh="head_d435i_link"/>
+                  <camera name="head_cam" quat="0.627211 0.326505 -0.326505 -0.627211" resolution="848 480" pos="0.0189658 0.000444164 -0.0130304" fovy="58"/>
+                </body>
+              </body>
+            </body>
+            <body name="torso_imu_link" pos="-0.1094 6.7727e-05 0.34607">
+              <inertial pos="-1.38068e-05 -7.19945e-05 -0.000514564" quat="-0.158186 0.689186 0.158186 0.689186" mass="0.000982411" diaginertia="6.96336e-08 4.10963e-08 2.87938e-08"/>
+              <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.894118 0.894118 0.894118 1" density="0" mesh="torso_imu_link"/>
+              <geom type="mesh" group="3" rgba="0.894118 0.894118 0.894118 1" mesh="torso_imu_link"/>
+            </body>
+            <body name="lidar_link" pos="0.10111 0 0.37361" quat="0.62721 0.326505 -0.326506 -0.627213">
+              <inertial pos="-0.0011042 0.00426759 1.65611e-05" quat="0.453831 0.542279 0.542203 0.453857" mass="0.0523969" diaginertia="1.91785e-05 1.13959e-05 1.13642e-05"/>
+              <geom type="mesh" contype="0" conaffinity="0" group="1" rgba="0.894118 0.894118 0.894118 1" density="0" mesh="lidar_link"/>
+              <geom type="mesh" group="3" rgba="0.894118 0.894118 0.894118 1" mesh="lidar_link"/>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+    <body name="table" pos="0.635 -0.32 1.02">
+      <geom name="table" size="0.3 0.55 0.02" type="box" friction="0.6" rgba="0.62 0.58 0.52 1"/>
+      <geom size="0.02 0.02 0.5" pos="-0.27 -0.52 -0.52" type="box" contype="0" conaffinity="0" rgba="0.25 0.25 0.28 1"/>
+      <geom size="0.02 0.02 0.5" pos="-0.27 0.52 -0.52" type="box" contype="0" conaffinity="0" rgba="0.25 0.25 0.28 1"/>
+      <geom size="0.02 0.02 0.5" pos="0.27 -0.52 -0.52" type="box" contype="0" conaffinity="0" rgba="0.25 0.25 0.28 1"/>
+      <geom size="0.02 0.02 0.5" pos="0.27 0.52 -0.52" type="box" contype="0" conaffinity="0" rgba="0.25 0.25 0.28 1"/>
+    </body>
+    <body name="tcp_target" mocap="true">
+      <geom size="0.008" contype="0" conaffinity="0" rgba="1 0.55 0 0.7"/>
+      <geom size="0.003 0.0225" pos="0.0225 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="0" conaffinity="0" rgba="0.9 0.1 0.1 0.8"/>
+      <geom size="0.003 0.0225" pos="0 0.0225 0" quat="0.707107 0.707107 0 0" type="capsule" contype="0" conaffinity="0" rgba="0.1 0.8 0.1 0.8"/>
+      <geom size="0.003 0.0225" pos="0 0 0.0225" quat="0 1 0 0" type="capsule" contype="0" conaffinity="0" rgba="0.1 0.3 0.9 0.8"/>
+    </body>
+    <body name="fixture" pos="0.42 -0.32 1.082" quat="0.707107 0 0 -0.707107">
+      <geom name="fixture_visual" type="mesh" contype="0" conaffinity="0" group="2" mass="0" material="fixture" mesh="fixture"/>
+      <geom name="fixture_hull000" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull000"/>
+      <geom name="fixture_hull001" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull001"/>
+      <geom name="fixture_hull002" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull002"/>
+      <geom name="fixture_hull003" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull003"/>
+      <geom name="fixture_hull004" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull004"/>
+      <geom name="fixture_hull005" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull005"/>
+      <geom name="fixture_hull006" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull006"/>
+      <geom name="fixture_hull007" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull007"/>
+      <geom name="fixture_hull008" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull008"/>
+      <geom name="fixture_hull009" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull009"/>
+      <geom name="fixture_hull010" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull010"/>
+      <geom name="fixture_hull011" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull011"/>
+      <geom name="fixture_hull012" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull012"/>
+      <geom name="fixture_hull013" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull013"/>
+      <geom name="fixture_hull014" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull014"/>
+      <geom name="fixture_hull015" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull015"/>
+      <geom name="fixture_hull016" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull016"/>
+      <geom name="fixture_hull017" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull017"/>
+      <geom name="fixture_hull018" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull018"/>
+      <geom name="fixture_hull019" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull019"/>
+      <geom name="fixture_hull020" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull020"/>
+      <geom name="fixture_hull021" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull021"/>
+      <geom name="fixture_hull022" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull022"/>
+      <geom name="fixture_hull023" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull023"/>
+      <geom name="fixture_hull024" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull024"/>
+      <geom name="fixture_hull025" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull025"/>
+      <geom name="fixture_hull026" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull026"/>
+      <geom name="fixture_hull027" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull027"/>
+      <geom name="fixture_hull028" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull028"/>
+      <geom name="fixture_hull029" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull029"/>
+      <geom name="fixture_hull030" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull030"/>
+      <geom name="fixture_hull031" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull031"/>
+      <geom name="fixture_hull032" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull032"/>
+      <geom name="fixture_hull033" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull033"/>
+      <geom name="fixture_hull034" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull034"/>
+      <geom name="fixture_hull035" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull035"/>
+      <geom name="fixture_hull036" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull036"/>
+      <geom name="fixture_hull037" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull037"/>
+      <geom name="fixture_hull038" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull038"/>
+      <geom name="fixture_hull039" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull039"/>
+      <geom name="fixture_hull040" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull040"/>
+      <geom name="fixture_hull041" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull041"/>
+      <geom name="fixture_hull042" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull042"/>
+      <geom name="fixture_hull043" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull043"/>
+      <geom name="fixture_hull044" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull044"/>
+      <geom name="fixture_hull045" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull045"/>
+      <geom name="fixture_hull046" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull046"/>
+      <geom name="fixture_hull047" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull047"/>
+      <geom name="fixture_hull048" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull048"/>
+      <geom name="fixture_hull049" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull049"/>
+      <geom name="fixture_hull050" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull050"/>
+      <geom name="fixture_hull051" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull051"/>
+      <geom name="fixture_hull052" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull052"/>
+      <geom name="fixture_hull053" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull053"/>
+      <geom name="fixture_hull054" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull054"/>
+      <geom name="fixture_hull055" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull055"/>
+      <geom name="fixture_hull056" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull056"/>
+      <geom name="fixture_hull057" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull057"/>
+      <geom name="fixture_hull058" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull058"/>
+      <geom name="fixture_hull059" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull059"/>
+      <geom name="fixture_hull060" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull060"/>
+      <geom name="fixture_hull061" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull061"/>
+      <geom name="fixture_hull062" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull062"/>
+      <geom name="fixture_hull063" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull063"/>
+      <geom name="fixture_hull064" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull064"/>
+      <geom name="fixture_hull065" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull065"/>
+      <geom name="fixture_hull066" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull066"/>
+      <geom name="fixture_hull067" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull067"/>
+      <geom name="fixture_hull068" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull068"/>
+      <geom name="fixture_hull069" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull069"/>
+      <geom name="fixture_hull070" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull070"/>
+      <geom name="fixture_hull071" type="mesh" group="3" priority="1" friction="0.2" solref="0.004" solimp="0.95 0.99" rgba="0.05 0.05 0.05 1" mesh="fixture_hull071"/>
+      <site name="fixture_frame" size="0.003" group="4"/>
+    </body>
+    <body name="tibial_plate" pos="0.42 -0.32 1.082" quat="0.707107 0 0 -0.707107">
+      <inertial pos="1.01534e-07 0.00174602 -0.0109464" quat="0.160654 0.688617 0.160669 0.688608" mass="0.15" diaginertia="6.1272e-05 5.24248e-05 3.61966e-05"/>
+      <joint name="tibial_plate_free" type="free"/>
+      <geom name="tibial_plate_6_visual" type="mesh" contype="0" conaffinity="0" group="2" mass="0" material="tibial_plate_6" mesh="tibial_plate_6"/>
+      <geom name="tibial_plate_6_hull000" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull000"/>
+      <geom name="tibial_plate_6_hull001" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull001"/>
+      <geom name="tibial_plate_6_hull002" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull002"/>
+      <geom name="tibial_plate_6_hull003" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull003"/>
+      <geom name="tibial_plate_6_hull004" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull004"/>
+      <geom name="tibial_plate_6_hull005" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull005"/>
+      <geom name="tibial_plate_6_hull006" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull006"/>
+      <geom name="tibial_plate_6_hull007" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull007"/>
+      <geom name="tibial_plate_6_hull008" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull008"/>
+      <geom name="tibial_plate_6_hull009" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull009"/>
+      <geom name="tibial_plate_6_hull010" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull010"/>
+      <geom name="tibial_plate_6_hull011" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull011"/>
+      <geom name="tibial_plate_6_hull012" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull012"/>
+      <geom name="tibial_plate_6_hull013" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull013"/>
+      <geom name="tibial_plate_6_hull014" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull014"/>
+      <geom name="tibial_plate_6_hull015" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull015"/>
+      <geom name="tibial_plate_6_hull016" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull016"/>
+      <geom name="tibial_plate_6_hull017" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull017"/>
+      <geom name="tibial_plate_6_hull018" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull018"/>
+      <geom name="tibial_plate_6_hull019" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull019"/>
+      <geom name="tibial_plate_6_hull020" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull020"/>
+      <geom name="tibial_plate_6_hull021" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull021"/>
+      <geom name="tibial_plate_6_hull022" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull022"/>
+      <geom name="tibial_plate_6_hull023" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull023"/>
+      <geom name="tibial_plate_6_hull024" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull024"/>
+      <geom name="tibial_plate_6_hull025" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull025"/>
+      <geom name="tibial_plate_6_hull026" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull026"/>
+      <geom name="tibial_plate_6_hull027" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull027"/>
+      <geom name="tibial_plate_6_hull028" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull028"/>
+      <geom name="tibial_plate_6_hull029" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull029"/>
+      <geom name="tibial_plate_6_hull030" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull030"/>
+      <geom name="tibial_plate_6_hull031" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull031"/>
+      <geom name="tibial_plate_6_hull032" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull032"/>
+      <geom name="tibial_plate_6_hull033" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull033"/>
+      <geom name="tibial_plate_6_hull034" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull034"/>
+      <geom name="tibial_plate_6_hull035" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull035"/>
+      <geom name="tibial_plate_6_hull036" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull036"/>
+      <geom name="tibial_plate_6_hull037" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull037"/>
+      <geom name="tibial_plate_6_hull038" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull038"/>
+      <geom name="tibial_plate_6_hull039" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull039"/>
+      <geom name="tibial_plate_6_hull040" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull040"/>
+      <geom name="tibial_plate_6_hull041" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull041"/>
+      <geom name="tibial_plate_6_hull042" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull042"/>
+      <geom name="tibial_plate_6_hull043" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull043"/>
+      <geom name="tibial_plate_6_hull044" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull044"/>
+      <geom name="tibial_plate_6_hull045" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull045"/>
+      <geom name="tibial_plate_6_hull046" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull046"/>
+      <geom name="tibial_plate_6_hull047" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull047"/>
+      <geom name="tibial_plate_6_hull048" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull048"/>
+      <geom name="tibial_plate_6_hull049" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull049"/>
+      <geom name="tibial_plate_6_hull050" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull050"/>
+      <geom name="tibial_plate_6_hull051" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull051"/>
+      <geom name="tibial_plate_6_hull052" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull052"/>
+      <geom name="tibial_plate_6_hull053" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull053"/>
+      <geom name="tibial_plate_6_hull054" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull054"/>
+      <geom name="tibial_plate_6_hull055" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull055"/>
+      <geom name="tibial_plate_6_hull056" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull056"/>
+      <geom name="tibial_plate_6_hull057" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull057"/>
+      <geom name="tibial_plate_6_hull058" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull058"/>
+      <geom name="tibial_plate_6_hull059" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull059"/>
+      <geom name="tibial_plate_6_hull060" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull060"/>
+      <geom name="tibial_plate_6_hull061" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull061"/>
+      <geom name="tibial_plate_6_hull062" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull062"/>
+      <geom name="tibial_plate_6_hull063" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull063"/>
+      <geom name="tibial_plate_6_hull064" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull064"/>
+      <geom name="tibial_plate_6_hull065" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull065"/>
+      <geom name="tibial_plate_6_hull066" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull066"/>
+      <geom name="tibial_plate_6_hull067" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull067"/>
+      <geom name="tibial_plate_6_hull068" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull068"/>
+      <geom name="tibial_plate_6_hull069" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull069"/>
+      <geom name="tibial_plate_6_hull070" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull070"/>
+      <geom name="tibial_plate_6_hull071" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull071"/>
+      <geom name="tibial_plate_6_hull072" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull072"/>
+      <geom name="tibial_plate_6_hull073" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull073"/>
+      <geom name="tibial_plate_6_hull074" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull074"/>
+      <geom name="tibial_plate_6_hull075" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull075"/>
+      <geom name="tibial_plate_6_hull076" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull076"/>
+      <geom name="tibial_plate_6_hull077" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull077"/>
+      <geom name="tibial_plate_6_hull078" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull078"/>
+      <geom name="tibial_plate_6_hull079" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull079"/>
+      <geom name="tibial_plate_6_hull080" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull080"/>
+      <geom name="tibial_plate_6_hull081" type="mesh" condim="4" group="3" friction="0.4 0.003" solref="0.004" solimp="0.95 0.99" rgba="0.537255 0.505882 0.490196 1" mesh="tibial_plate_6_hull081"/>
+      <site name="tibial_plate_frame" size="0.003" group="4"/>
+    </body>
+  </worldbody>
+
+  <equality>
+    <joint name="dex1_jaws_together" joint1="right_dex1_finger_joint_1" joint2="right_dex1_finger_joint_2"/>
+  </equality>
+
+  <actuator>
+    <general name="shoulder_pitch" joint="right_shoulder_pitch_joint" ctrlrange="-2.62 1.83" ctrllimited="true" forcelimited="true" forcerange="-43 43" biastype="affine" gainprm="200" biasprm="0 -200 -12"/>
+    <general name="shoulder_roll" joint="right_shoulder_roll_joint" ctrlrange="-3.25 0.17" ctrllimited="true" forcelimited="true" forcerange="-43 43" biastype="affine" gainprm="200" biasprm="0 -200 -12"/>
+    <general name="shoulder_yaw" joint="right_shoulder_yaw_joint" ctrlrange="-2.97 2.97" ctrllimited="true" forcelimited="true" forcerange="-43 43" biastype="affine" gainprm="200" biasprm="0 -200 -12"/>
+    <general name="elbow" joint="right_elbow_joint" ctrlrange="-0.98 3.14" ctrllimited="true" forcelimited="true" forcerange="-43 43" biastype="affine" gainprm="200" biasprm="0 -200 -12"/>
+    <general name="wrist_roll" joint="right_wrist_roll_joint" ctrlrange="-2.62 2.62" ctrllimited="true" forcelimited="true" forcerange="-20 20" biastype="affine" gainprm="200" biasprm="0 -200 -12"/>
+    <general name="wrist_pitch" joint="right_wrist_pitch_joint" ctrlrange="-0.52 0.52" ctrllimited="true" forcelimited="true" forcerange="-10.5 10.5" biastype="affine" gainprm="100" biasprm="0 -100 -6"/>
+    <general name="wrist_yaw" joint="right_wrist_yaw_joint" ctrlrange="-1.08 1.08" ctrllimited="true" forcelimited="true" forcerange="-10.5 10.5" biastype="affine" gainprm="100" biasprm="0 -100 -6"/>
+    <general name="finger_1" joint="right_dex1_finger_joint_1" ctrlrange="-0.023 0.0245" ctrllimited="true" forcelimited="true" forcerange="-20 20" biastype="affine" gainprm="3000" biasprm="0 -3000 -60"/>
+    <general name="finger_2" joint="right_dex1_finger_joint_2" ctrlrange="-0.023 0.0245" ctrllimited="true" forcelimited="true" forcerange="-20 20" biastype="affine" gainprm="3000" biasprm="0 -3000 -60"/>
+  </actuator>
+
+  <keyframe>
+    <key name="home" qpos="0.149341 -0.212813 -0.12356 -0.342236 0.232824 0.211096 0.0435785 0.024 0.024 0.420198 -0.320037 1.08251 0.707976 -0.00243388 0.000488664 -0.706233" ctrl="0.149341 -0.212813 -0.12356 -0.342236 0.232824 0.211096 0.0435785 0.024 0.024"/>
+  </keyframe>
+</mujoco>
