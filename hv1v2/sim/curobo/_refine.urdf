@@ -1,0 +1,1171 @@
+<robot name="HV1V2_with_dex1_1">
+  
+  <link name="pelvis">
+    <inertial>
+      <origin xyz="-0.000674036526414566 1.93734220262272E-05 -0.0104755004589641" rpy="0 0 0" />
+      <mass value="8.4833894881997" />
+      <inertia ixx="0.0125803965660282" ixy="-1.2148696321657E-05" ixz="-4.85954422870965E-06" iyy="0.016081379267948" iyz="4.09110689356563E-06" izz="0.0149101485761034" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/pelvis.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.866666666666667 0.909803921568627 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <link name="right_hip_pitch_link">
+    <inertial>
+      <origin xyz="-0.00176694456634687 -0.0612265979884486 0.0723037768799722" rpy="0 0 0" />
+      <mass value="3.05884001643712" />
+      <inertia ixx="0.00639624570991208" ixy="-9.52815991628016E-05" ixz="7.63959127382508E-05" iyy="0.00452554198006376" iyz="0.000489817459761406" izz="0.00410946602294763" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_hip_pitch_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.866666666666667 0.909803921568627 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="right_hip_pitch_joint" type="revolute">
+    <origin xyz="0 -0.10436 -0.05425" rpy="2.618 0 -3.1416" />
+    <parent link="pelvis" />
+    <child link="right_hip_pitch_link" />
+    <axis xyz="0 1 0" />
+    <limit lower="-2.61" upper="2.61" effort="85" velocity="10.472" />
+  </joint>
+  <link name="right_hip_roll_link">
+    <inertial>
+      <origin xyz="-0.00198947493369999 -0.000568814732807552 -0.0384046714390882" rpy="0 0 0" />
+      <mass value="1.04264085180214" />
+      <inertia ixx="0.00347555197263739" ixy="-5.02227118445044E-05" ixz="-0.000752371948472372" iyy="0.00326215744126312" iyz="-3.72146586019535E-05" izz="0.00328923125815652" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_hip_roll_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.866666666666667 0.909803921568627 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="right_hip_roll_joint" type="revolute">
+    <origin xyz="-0.043 -0.066 0.08" rpy="2.618 0 -3.1416" />
+    <parent link="right_hip_pitch_link" />
+    <child link="right_hip_roll_link" />
+    <axis xyz="1 0 0" />
+    <limit lower="-1.83" upper="0.43" effort="85" velocity="10.472" />
+  </joint>
+  <link name="right_hip_yaw_link">
+    <inertial>
+      <origin xyz="0.0167106662987951 0.0115213865782316 -0.119794866001923" rpy="0 0 0" />
+      <mass value="7.81401764383055" />
+      <inertia ixx="0.0303366956434917" ixy="7.49870787800562E-05" ixz="6.67127398546472E-06" iyy="0.0351769243482725" iyz="0.000363504817770507" izz="0.0126868549130143" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_hip_yaw_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="right_hip_yaw_joint" type="revolute">
+    <origin xyz="-0.043 0 -0.08" rpy="0 0 0" />
+    <parent link="right_hip_roll_link" />
+    <child link="right_hip_yaw_link" />
+    <axis xyz="0 0 1" />
+    <limit lower="-2.82" upper="2.82" effort="85" velocity="10.472" />
+  </joint>
+  <link name="right_knee_link">
+    <inertial>
+      <origin xyz="-0.00281884932549947 0.000575754409836912 -0.1624731027543" rpy="0 0 0" />
+      <mass value="4.86334881026106" />
+      <inertia ixx="0.0213275581557158" ixy="-4.87229349581346E-06" ixz="-0.000307762117503267" iyy="0.0200791154563716" iyz="-6.12254421697919E-05" izz="0.00358805716922269" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_knee_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.501960784313725 0.501960784313725 0.501960784313725 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="right_knee_joint" type="revolute">
+    <origin xyz="0 0 -0.31" rpy="0 0 0" />
+    <parent link="right_hip_yaw_link" />
+    <child link="right_knee_link" />
+    <axis xyz="0 1 0" />
+    <limit lower="-0.174" upper="2.0944" effort="85" velocity="10.472" />
+  </joint>
+  <link name="right_ankle_pitch_link">
+    <inertial>
+      <origin xyz="-2.56134476517197E-05 1.99108300402706E-08 -0.0128181380158855" rpy="0 0 0" />
+      <mass value="0.201365204915289" />
+      <inertia ixx="3.15495247574952E-05" ixy="1.35411752417658E-12" ixz="-3.78248303303143E-07" iyy="3.38058015741659E-05" iyz="-2.29427862179136E-11" izz="2.23148582977846E-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_ankle_pitch_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.909803921568627 0.443137254901961 0.0313725490196078 1" />
+      </material>
+    </visual>
+    </link>
+  <joint name="right_ankle_pitch_joint" type="revolute">
+    <origin xyz="0 0 -0.39" rpy="0 0 0" />
+    <parent link="right_knee_link" />
+    <child link="right_ankle_pitch_link" />
+    <axis xyz="0 1 0" />
+    <limit lower="-0.87" upper="0.52" effort="43" velocity="13.299" />
+  </joint>
+  <link name="right_ankle_roll_link">
+    <inertial>
+      <origin xyz="0.0307714845999734 0.000103679944683285 -0.0170471161865047" rpy="0 0 0" />
+      <mass value="1.22636932443736" />
+      <inertia ixx="0.000830104799623426" ixy="9.26034157325686E-08" ixz="-4.01265622805058E-05" iyy="0.00408666844362483" iyz="7.08038638216049E-09" izz="0.00482754228673066" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_ankle_roll_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.866666666666667 0.909803921568627 1 1" />
+      </material>
+    </visual>
+    </link>
+  <joint name="right_ankle_roll_joint" type="revolute">
+    <origin xyz="0.024792 0 -0.020016" rpy="0 0.00063035 0" />
+    <parent link="right_ankle_pitch_link" />
+    <child link="right_ankle_roll_link" />
+    <axis xyz="1 0 0" />
+    <limit lower="-0.26" upper="0.26" effort="43" velocity="13.299" />
+  </joint>
+  <link name="left_hip_pitch_link">
+    <inertial>
+      <origin xyz="0.00176694577347596 0.0610002167620219 -0.0723560564249986" rpy="0 0 0" />
+      <mass value="3.05883884644178" />
+      <inertia ixx="0.00639624410324151" ixy="-9.25375246448395E-05" ixz="7.70294306226865E-05" iyy="0.00453310187918265" iyz="0.000474315835006938" izz="0.0041019032794671" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_hip_pitch_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.866666666666667 0.909803921568627 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="left_hip_pitch_joint" type="revolute">
+    <origin xyz="0 0.10436 -0.05425" rpy="-0.5236 0 0" />
+    <parent link="pelvis" />
+    <child link="left_hip_pitch_link" />
+    <axis xyz="0 1 0" />
+    <limit lower="-2.61" upper="2.61" effort="85" velocity="10.472" />
+  </joint>
+  <link name="left_hip_roll_link">
+    <inertial>
+      <origin xyz="-0.00199322037836792 0.000566019203380522 -0.0384058375898623" rpy="0 0 0" />
+      <mass value="1.04258526647749" />
+      <inertia ixx="0.00347525771108294" ixy="5.05341650925528E-05" ixz="-0.00075224464935201" iyy="0.00326196240630402" iyz="3.74459085050292E-05" izz="0.0032889191109248" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_hip_roll_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.866666666666667 0.909803921568627 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="left_hip_roll_joint" type="revolute">
+    <origin xyz="0.043 0.066 -0.08" rpy="0.5236 0 0" />
+    <parent link="left_hip_pitch_link" />
+    <child link="left_hip_roll_link" />
+    <axis xyz="1 0 0" />
+    <limit lower="-0.43" upper="1.83" effort="85" velocity="10.472" />
+  </joint>
+  <link name="left_hip_yaw_link">
+    <inertial>
+      <origin xyz="0.0167339077881973 -0.0114497170259262 -0.119805905120796" rpy="0 0 0" />
+      <mass value="7.81489432893564" />
+      <inertia ixx="0.0303242120217392" ixy="-6.32991331941303E-05" ixz="3.16914946343757E-05" iyy="0.0351703967890838" iyz="-0.000370969423029668" izz="0.0126916031512556" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_hip_yaw_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.776470588235294 0.756862745098039 0.737254901960784 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="left_hip_yaw_joint" type="revolute">
+    <origin xyz="-0.043 0 -0.08" rpy="0 0 0" />
+    <parent link="left_hip_roll_link" />
+    <child link="left_hip_yaw_link" />
+    <axis xyz="0 0 1" />
+    <limit lower="-2.82" upper="2.82" effort="85" velocity="10.472" />
+  </joint>
+  <link name="left_knee_link">
+    <inertial>
+      <origin xyz="-0.0146983756369077 -0.000536453788836849 -0.161677378414939" rpy="0 0 0" />
+      <mass value="4.86560827626661" />
+      <inertia ixx="0.0213287432777193" ixy="2.14147983267258E-06" ixz="-0.000311017334149375" iyy="0.0200803560473254" iyz="6.4084216075275E-05" izz="0.00358819552257947" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_knee_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.752941176470588 0.752941176470588 0.752941176470588 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="left_knee_joint" type="revolute">
+    <origin xyz="0.011891 0 -0.31067" rpy="0 0 0" />
+    <parent link="left_hip_yaw_link" />
+    <child link="left_knee_link" />
+    <axis xyz="0 1 0" />
+    <limit lower="-0.174" upper="2.0944" effort="85" velocity="10.472" />
+  </joint>
+  <link name="left_ankle_pitch_link">
+    <inertial>
+      <origin xyz="-5.17966976754371E-05 1.29288524330917E-10 -0.0127973520711375" rpy="0 0 0" />
+      <mass value="0.200784533350373" />
+      <inertia ixx="3.15144510118424E-05" ixy="1.22672580390484E-13" ixz="-3.78247297088547E-07" iyy="3.37869324304398E-05" iyz="1.68915275743156E-14" izz="2.22959984950727E-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_ankle_pitch_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="1 0.949019607843137 0.909803921568627 1" />
+      </material>
+    </visual>
+    </link>
+  <joint name="left_ankle_pitch_joint" type="revolute">
+    <origin xyz="-0.011891 0 -0.38933" rpy="0 0 0" />
+    <parent link="left_knee_link" />
+    <child link="left_ankle_pitch_link" />
+    <axis xyz="0 1 0" />
+    <limit lower="-0.87" upper="0.52" effort="43" velocity="13.299" />
+  </joint>
+  <link name="left_ankle_roll_link">
+    <inertial>
+      <origin xyz="0.0304841849700315 0.000103677635940838 -0.0170822192882291" rpy="0 0 0" />
+      <mass value="1.22636921942605" />
+      <inertia ixx="0.000830055680383739" ixy="9.2475194847912E-08" ixz="-3.76067217764378E-05" iyy="0.00408666828879646" iyz="6.99244912814877E-09" izz="0.00482759103741372" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_ankle_roll_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.866666666666667 0.909803921568627 1 1" />
+      </material>
+    </visual>
+    </link>
+  <joint name="left_ankle_roll_joint" type="revolute">
+    <origin xyz="0.025068 0 -0.02" rpy="0 0 0" />
+    <parent link="left_ankle_pitch_link" />
+    <child link="left_ankle_roll_link" />
+    <axis xyz="1 0 0" />
+    <limit lower="-0.26" upper="0.26" effort="43" velocity="13.299" />
+  </joint>
+  <link name="pelvis_imu_link">
+    <inertial>
+      <origin xyz="1.38068254260072E-05 7.19945165766198E-05 0.00105543644224874" rpy="0 0 0" />
+      <mass value="0.000982410510986165" />
+      <inertia ixx="3.11332817581527E-08" ixy="-4.82791904084248E-09" ixz="8.19258785798273E-15" iyy="3.87568194874755E-08" iyz="-6.6567753553036E-15" izz="6.96335601287136E-08" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/pelvis_imu_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    </link>
+  <joint name="pelvis_imu_joint" type="fixed">
+    <origin xyz="0 0 -0.02" rpy="0 0 0" />
+    <parent link="pelvis" />
+    <child link="pelvis_imu_link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="waist_yaw_link">
+    <inertial>
+      <origin xyz="0.00398920149399559 1.06996257635269E-09 0.0256715639389384" rpy="0 0 0" />
+      <mass value="0.784806914132273" />
+      <inertia ixx="0.000596367170018044" ixy="-4.83273459751405E-07" ixz="-3.49704385561831E-05" iyy="0.00044150144326728" iyz="6.75359597212875E-11" izz="0.000961769855257519" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/waist_yaw_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.866666666666667 0.866666666666667 0.890196078431372 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="waist_yaw_joint" type="revolute">
+    <origin xyz="0 0 0.0925" rpy="0 0 0" />
+    <parent link="pelvis" />
+    <child link="waist_yaw_link" />
+    <axis xyz="0 0 1" />
+    <limit lower="-1.7" upper="1.7" effort="43" velocity="13.299" />
+  </joint>
+  <link name="waist_roll_link">
+    <inertial>
+      <origin xyz="-0.00202701492009779 -9.83707745626532E-10 0.00306316824628255" rpy="0 0 0" />
+      <mass value="0.324627984676232" />
+      <inertia ixx="4.64754201654321E-05" ixy="-1.42671202025369E-12" ixz="-3.98489635756233E-08" iyy="7.51332647308878E-05" iyz="-2.05788361834486E-12" izz="7.04583433307988E-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/waist_roll_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.615686274509804 0.643137254901961 0.674509803921569 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="waist_roll_joint" type="revolute">
+    <origin xyz="0 0 0.0565" rpy="0 0 0" />
+    <parent link="waist_yaw_link" />
+    <child link="waist_roll_link" />
+    <axis xyz="1 0 0" />
+    <limit lower="-0.52" upper="0.52" effort="85" velocity="10.472" />
+  </joint>
+  <link name="torso_link">
+    <inertial>
+      <origin xyz="-0.0054077 3.6837E-05 0.22455" rpy="0 0 0" />
+      <mass value="25.55" />
+      <inertia ixx="0.077711" ixy="-3.6989E-06" ixz="0.00015856" iyy="0.111" iyz="-1.6873E-05" izz="0.079982" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/torso_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.75294 0.75294 0.75294 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/torso_link_hull.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="waist_pitch_joint" type="revolute">
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <parent link="waist_roll_link" />
+    <child link="torso_link" />
+    <axis xyz="0 1 0" />
+    <limit lower="-0.52" upper="0.52" effort="85" velocity="10.472" />
+  </joint>
+  <link name="right_shoulder_pitch_link">
+    <inertial>
+      <origin xyz="-0.00181624776578377 -0.0658898139213175 -0.0141257007394722" rpy="0 0 0" />
+      <mass value="1.906107016786" />
+      <inertia ixx="0.0023655239861996" ixy="-1.30964937130664E-06" ixz="-3.50695781546446E-06" iyy="0.00209679526625663" iyz="-2.88380271240746E-05" izz="0.00169824649345023" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_shoulder_pitch_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/right_shoulder_pitch_link_hull.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="right_shoulder_pitch_joint" type="revolute">
+    <origin xyz="-0.01 -0.167 0.3235" rpy="0 0 0" />
+    <parent link="torso_link" />
+    <child link="right_shoulder_pitch_link" />
+    <axis xyz="0 1 0" />
+    <limit lower="-2.62" upper="1.83" effort="43" velocity="13.299" />
+  </joint>
+  <link name="right_shoulder_roll_link">
+    <inertial>
+      <origin xyz="-0.0295727840473818 0.000600156765993454 -0.103124240043682" rpy="0 0 0" />
+      <mass value="2.1467160481974" />
+      <inertia ixx="0.00381325195131274" ixy="-1.11229210865098E-06" ixz="-0.000131579189847261" iyy="0.00305941200893236" iyz="1.84666222663426E-05" izz="0.00270369263857489" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_shoulder_roll_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/right_shoulder_roll_link_hull.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="right_shoulder_roll_joint" type="revolute">
+    <origin xyz="0.035 -0.069 -0.015" rpy="0 0 0" />
+    <parent link="right_shoulder_pitch_link" />
+    <child link="right_shoulder_roll_link" />
+    <axis xyz="1 0 0" />
+    <limit lower="-3.25" upper="0.17" effort="43" velocity="13.299" />
+  </joint>
+  <link name="right_shoulder_yaw_link">
+    <inertial>
+      <origin xyz="0.00561227846423206 0.00256219251727738 -0.141585083054473" rpy="0 0 0" />
+      <mass value="2.42967353668763" />
+      <inertia ixx="0.00532155181392636" ixy="5.81292600081636E-06" ixz="0.00010985452092989" iyy="0.00651031164701899" iyz="-4.11641317992258E-05" izz="0.00260213750495256" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_shoulder_yaw_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/right_shoulder_yaw_link_hull.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="right_shoulder_yaw_joint" type="revolute">
+    <origin xyz="-0.035 0 -0.151" rpy="0 0 0" />
+    <parent link="right_shoulder_roll_link" />
+    <child link="right_shoulder_yaw_link" />
+    <axis xyz="0 0 1" />
+    <limit lower="-2.97" upper="2.97" effort="43" velocity="13.299" />
+  </joint>
+  <link name="right_elbow_link">
+    <inertial>
+      <origin xyz="0.0873595828247853 0.0243843962774744 -0.00760426979929801" rpy="0 0 0" />
+      <mass value="1.43381012651205" />
+      <inertia ixx="0.00125075293089132" ixy="-0.000145743683083924" ixz="9.37400517558688E-05" iyy="0.00244220032347714" iyz="9.78685061910062E-06" izz="0.00205543005729858" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_elbow_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="right_elbow_joint" type="revolute">
+    <origin xyz="0.01 -0.033 -0.175" rpy="0 0 0" />
+    <parent link="right_shoulder_yaw_link" />
+    <child link="right_elbow_link" />
+    <axis xyz="0 1 0" />
+    <limit lower="-0.98" upper="3.14" effort="43" velocity="13.299" />
+  </joint>
+  <link name="right_wrist_roll_link">
+    <inertial>
+      <origin xyz="0.0391029998060073 -0.00444812271781997 4.27209324508349E-05" rpy="0 0 0" />
+      <mass value="1.22322068863688" />
+      <inertia ixx="0.000664463455403814" ixy="-1.02066727798068E-05" ixz="-4.72154004046025E-07" iyy="0.000859915046711167" iyz="-2.93271799684083E-06" izz="0.000756207850696427" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_wrist_roll_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.866666666666667 0.909803921568627 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="right_wrist_roll_joint" type="revolute">
+    <origin xyz="0.138 0.033 -0.01" rpy="0 0 0" />
+    <parent link="right_elbow_link" />
+    <child link="right_wrist_roll_link" />
+    <axis xyz="1 0 0" />
+    <limit lower="-2.62" upper="2.62" effort="20" velocity="16.022" />
+  </joint>
+  <link name="right_wrist_pitch_link">
+    <inertial>
+      <origin xyz="-3.43321348880155E-05 0.0447266197386956 0.0017324404679312" rpy="0 0 0" />
+      <mass value="0.551494692593816" />
+      <inertia ixx="0.000315546732258175" ixy="-2.41668111466463E-06" ixz="4.649833975543E-06" iyy="0.000282589497222498" iyz="2.29344577937578E-06" izz="0.000296355254173176" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_wrist_pitch_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.866666666666667 0.909803921568627 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="right_wrist_pitch_joint" type="revolute">
+    <origin xyz="0.133 -0.0445 0" rpy="0 0 0" />
+    <parent link="right_wrist_roll_link" />
+    <child link="right_wrist_pitch_link" />
+    <axis xyz="0 1 0" />
+    <limit lower="-0.52" upper="0.52" effort="10.5" velocity="8.6917" />
+  </joint>
+  <link name="right_wrist_yaw_link">
+    <inertial>
+      <origin xyz="0.0241269244168073 2.5983505985705E-08 -0.0279881558980779" rpy="0 0 0" />
+      <mass value="0.0998895372622693" />
+      <inertia ixx="4.06737915257089E-05" ixy="-1.13140400052362E-12" ixz="-4.74597744042953E-07" iyy="4.44758117565337E-05" iyz="1.18144797235038E-10" izz="2.71064770363279E-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/right_wrist_yaw_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.866666666666667 0.866666666666667 0.890196078431372 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="right_wrist_yaw_joint" type="revolute">
+    <origin xyz="0 0.0445 0.0305" rpy="0 0 0" />
+    <parent link="right_wrist_pitch_link" />
+    <child link="right_wrist_yaw_link" />
+    <axis xyz="0 0 1" />
+    <limit lower="-1.08" upper="1.08" effort="10.5" velocity="8.6917" />
+  </joint>
+  <link name="left_shoulder_pitch_link">
+    <inertial>
+      <origin xyz="-0.00181589102075981 0.0658401894810933 -0.0142431826222977" rpy="0 0 0" />
+      <mass value="1.90615404024248" />
+      <inertia ixx="0.00236545189374668" ixy="1.43376785100921E-06" ixz="1.0541276749048E-06" iyy="0.00209701096717156" iyz="2.99912535752214E-05" izz="0.00169801632147328" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_shoulder_pitch_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="left_shoulder_pitch_joint" type="revolute">
+    <origin xyz="-0.01 0.167 0.3235" rpy="0 0 0" />
+    <parent link="torso_link" />
+    <child link="left_shoulder_pitch_link" />
+    <axis xyz="0 1 0" />
+    <limit lower="-2.62" upper="1.83" effort="43" velocity="13.299" />
+  </joint>
+  <link name="left_shoulder_roll_link">
+    <inertial>
+      <origin xyz="-0.0295864136888584 -0.000699046942203269 -0.103124578888514" rpy="0 0 0" />
+      <mass value="2.14670334440883" />
+      <inertia ixx="0.00381295064250694" ixy="-5.56386571598577E-07" ixz="-0.000131675948670703" iyy="0.00305964845425082" iyz="-2.25564512723383E-05" izz="0.00270376064696735" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_shoulder_roll_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="left_shoulder_roll_joint" type="revolute">
+    <origin xyz="0.035 0.069 -0.015" rpy="0 0 0" />
+    <parent link="left_shoulder_pitch_link" />
+    <child link="left_shoulder_roll_link" />
+    <axis xyz="1 0 0" />
+    <limit lower="-0.17" upper="3.25" effort="43" velocity="13.299" />
+  </joint>
+  <link name="left_shoulder_yaw_link">
+    <inertial>
+      <origin xyz="0.0055108990967229 -0.0025769787085998 -0.141607833557948" rpy="0 0 0" />
+      <mass value="2.42876879266851" />
+      <inertia ixx="0.00531978514238629" ixy="-3.1549038690897E-06" ixz="0.000110509237756446" iyy="0.00650935103642565" iyz="3.99087374362623E-05" izz="0.00260253702691857" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_shoulder_yaw_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="left_shoulder_yaw_joint" type="revolute">
+    <origin xyz="-0.035 0 -0.151" rpy="0 0 0" />
+    <parent link="left_shoulder_roll_link" />
+    <child link="left_shoulder_yaw_link" />
+    <axis xyz="0 0 1" />
+    <limit lower="-2.97" upper="2.97" effort="43" velocity="13.299" />
+  </joint>
+  <link name="left_elbow_link">
+    <inertial>
+      <origin xyz="0.0876719142246765 -0.0244536890640064 -0.0077640085476072" rpy="0 0 0" />
+      <mass value="1.42936021865359" />
+      <inertia ixx="0.00124789943357311" ixy="0.000147368493762646" ixz="8.65891386623091E-05" iyy="0.00242413158259318" iyz="-8.07134285778063E-06" izz="0.00203983327085986" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_elbow_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="left_elbow_joint" type="revolute">
+    <origin xyz="0.01 0.033 -0.175" rpy="0 0 0" />
+    <parent link="left_shoulder_yaw_link" />
+    <child link="left_elbow_link" />
+    <axis xyz="0 1 0" />
+    <limit lower="-0.98" upper="3.14" effort="43" velocity="13.299" />
+  </joint>
+  <link name="left_wrist_roll_link">
+    <inertial>
+      <origin xyz="0.0391029979134443 0.00444812813074152 -4.7405723722499E-05" rpy="0 0 0" />
+      <mass value="1.22322048187241" />
+      <inertia ixx="0.000664463392655234" ixy="1.02066680073602E-05" ixz="4.72209122134018E-07" iyy="0.00085991566410035" iyz="-2.93394316003689E-06" izz="0.000756207077010245" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_wrist_roll_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.866666666666667 0.909803921568627 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="left_wrist_roll_joint" type="revolute">
+    <origin xyz="0.138 -0.033 -0.01" rpy="0 0 0" />
+    <parent link="left_elbow_link" />
+    <child link="left_wrist_roll_link" />
+    <axis xyz="1 0 0" />
+    <limit lower="-2.62" upper="2.62" effort="20" velocity="16.022" />
+  </joint>
+  <link name="left_wrist_pitch_link">
+    <inertial>
+      <origin xyz="-0.000732943358001115 -0.0440216602749378 0.00173244048369059" rpy="0 0 0" />
+      <mass value="0.551494687290027" />
+      <inertia ixx="0.000315740991627207" ixy="2.41492332863533E-06" ixz="-3.42527073667545E-06" iyy="0.000282395233285001" iyz="5.85503865299374E-06" izz="0.000296355251446795" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_wrist_pitch_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="left_wrist_pitch_joint" type="revolute">
+    <origin xyz="0.133 0.0445 0" rpy="0 0 0" />
+    <parent link="left_wrist_roll_link" />
+    <child link="left_wrist_pitch_link" />
+    <axis xyz="0 1 0" />
+    <limit lower="-0.52" upper="0.52" effort="10.5" velocity="8.6917" />
+  </joint>
+  <link name="left_wrist_yaw_link">
+    <inertial>
+      <origin xyz="0.0241269043052527 3.00310554202099E-10 -0.0279882606775954" rpy="0 0 0" />
+      <mass value="0.0998894459296047" />
+      <inertia ixx="4.06736285840793E-05" ixy="-8.77423731452647E-14" ixz="-4.74596090513307E-07" iyy="4.4475704716848E-05" iyz="7.08824385569009E-12" izz="2.71064211147384E-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/left_wrist_yaw_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.866666666666667 0.866666666666667 0.890196078431372 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="left_wrist_yaw_joint" type="revolute">
+    <origin xyz="0 -0.0445 0.0305" rpy="0 0 0" />
+    <parent link="left_wrist_pitch_link" />
+    <child link="left_wrist_yaw_link" />
+    <axis xyz="0 0 1" />
+    <limit lower="-1.08" upper="1.08" effort="10.5" velocity="8.6917" />
+  </joint>
+  <link name="head_yaw_link">
+    <inertial>
+      <origin xyz="-0.00107696729560051 9.95507968971805E-05 0.0356752413825877" rpy="0 0 0" />
+      <mass value="0.551289679722569" />
+      <inertia ixx="0.000306019537059935" ixy="-4.92231948935591E-08" ixz="-5.3057290152637E-06" iyy="0.000289007443086067" iyz="-4.94996052739151E-06" izz="0.000301739486046263" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/head_yaw_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.866666666666667 0.909803921568627 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="head_yaw_joint" type="revolute">
+    <origin xyz="0.0099 0 0.3935" rpy="0 0 1.7815" />
+    <parent link="torso_link" />
+    <child link="head_yaw_link" />
+    <axis xyz="0 0 1" />
+    <limit lower="-1.39" upper="1.39" effort="10.5" velocity="8.6917" />
+  </joint>
+  <link name="head_pitch_link">
+    <inertial>
+      <origin xyz="0.026427 -0.030019 0.094268" rpy="0 0 0" />
+      <mass value="0.85048" />
+      <inertia ixx="0.0029345" ixy="-2.693E-06" ixz="0.0007696" iyy="0.0025665" iyz="7.0336E-06" izz="0.0019925" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/head_pitch_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.86667 0.9098 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="head_pitch_joint" type="revolute">
+    <origin xyz="0.029337 -0.0062731 0.038" rpy="0 0 -1.7815" />
+    <parent link="head_yaw_link" />
+    <child link="head_pitch_link" />
+    <axis xyz="0 1 0" />
+    <limit lower="-0.79" upper="0.52" effort="10.5" velocity="8.6917" />
+  </joint>
+  <link name="head_d435i_link">
+    <inertial>
+      <origin xyz="0.010214493045305 -0.00111133748281604 -0.00711828402378789" rpy="0 0 0" />
+      <mass value="0.045768300163232" />
+      <inertia ixx="2.76810268887299E-05" ixy="-3.371785255217E-07" ixz="1.3675026417559E-07" iyy="4.15014970322345E-06" iyz="2.34308279366841E-07" izz="2.77963194883632E-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/head_d435i_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    </link>
+  <joint name="head_d435i_joint" type="fixed">
+    <origin xyz="0.067836 -0.03 0.1971" rpy="0 0 0" />
+    <parent link="head_pitch_link" />
+    <child link="head_d435i_link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="torso_imu_link">
+    <inertial>
+      <origin xyz="-1.38068255931545E-05 -7.19945166557599E-05 -0.000514563557806214" rpy="0 0 0" />
+      <mass value="0.000982410510986177" />
+      <inertia ixx="3.11332817581529E-08" ixy="-4.82791904084261E-09" ixz="-8.192589953279E-15" iyy="3.87568194874756E-08" iyz="6.65677513045783E-15" izz="6.96335601287139E-08" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/torso_imu_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    </link>
+  <joint name="torso_imu_joint" type="fixed">
+    <origin xyz="-0.1094 6.7727E-05 0.34607" rpy="0 0 0" />
+    <parent link="torso_link" />
+    <child link="torso_imu_link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="lidar_link">
+    <inertial>
+      <origin xyz="-0.00110419523215508 0.00426759051587677 1.65610805123451E-05" rpy="0 0 0" />
+      <mass value="0.052396929284091" />
+      <inertia ixx="1.13651773043447E-05" ixy="4.54273125982161E-10" ixz="5.49565786298152E-09" iyy="1.91785076393541E-05" iyz="7.56294479049771E-10" izz="1.13949137101314E-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/lidar_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    </link>
+  <joint name="lidar_joint" type="fixed">
+    <origin xyz="0.10111 0 0.37361" rpy="0.95993 0 -1.5708" />
+    <parent link="torso_link" />
+    <child link="lidar_link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="right_dex1_base_link">
+    <inertial>
+      <origin xyz="0.043853 -0.0001306 1.4003E-05" rpy="0 0 0" />
+      <mass value="0.19138" />
+      <inertia ixx="7.4842E-05" ixy="1.6252E-07" ixz="-8.0516E-09" iyy="5.861E-05" iyz="-3.5931E-08" izz="3.9364E-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/Dex1_base_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.79216 0.81961 0.93333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <link name="right_dex1_finger_link_1">
+    <inertial>
+      <origin xyz="0.073453 -0.011173 0.0086355" rpy="0 0 0" />
+      <mass value="0.086783" />
+      <inertia ixx="2.5583E-05" ixy="5.1557E-07" ixz="-6.3178E-07" iyy="1.4549E-05" iyz="7.8542E-08" izz="3.6013E-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/Dex1_finger_link_1.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.41176 0.41176 0.41176 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <link name="right_dex1_finger_link_2">
+    <inertial>
+      <origin xyz="0.073453 0.011173 -0.0086355" rpy="0 0 0" />
+      <mass value="0.086783" />
+      <inertia ixx="2.5583E-05" ixy="-5.1557E-07" ixz="6.3178E-07" iyy="1.4549E-05" iyz="7.8542E-08" izz="3.6013E-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/Dex1_finger_link_2.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.89804 0.91765 0.92941 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="right_base_joint" type="fixed">
+    <origin xyz="0.05 0 -0.031" rpy="0 -0 0" />
+    <parent link="right_wrist_yaw_link" />
+    <child link="right_dex1_base_link" />
+  </joint>
+  <joint name="right_dex1_finger_joint_1" type="prismatic">
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <parent link="right_dex1_base_link" />
+    <child link="right_dex1_finger_link_1" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-0.023" upper="0.0245" effort="20" velocity="0.2" />
+  </joint>
+  <joint name="right_dex1_finger_joint_2" type="prismatic">
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <parent link="right_dex1_base_link" />
+    <child link="right_dex1_finger_link_2" />
+    <axis xyz="0 1 0" />
+    <limit lower="-0.023" upper="0.0245" effort="20" velocity="0.2" />
+  </joint>
+  <link name="left_dex1_base_link">
+    <inertial>
+      <origin xyz="0.043853 -0.0001306 1.4003E-05" rpy="0 0 0" />
+      <mass value="0.19138" />
+      <inertia ixx="7.4842E-05" ixy="1.6252E-07" ixz="-8.0516E-09" iyy="5.861E-05" iyz="-3.5931E-08" izz="3.9364E-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/Dex1_base_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.79216 0.81961 0.93333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <link name="left_dex1_finger_link_1">
+    <inertial>
+      <origin xyz="0.073453 -0.011173 0.0086355" rpy="0 0 0" />
+      <mass value="0.086783" />
+      <inertia ixx="2.5583E-05" ixy="5.1557E-07" ixz="-6.3178E-07" iyy="1.4549E-05" iyz="7.8542E-08" izz="3.6013E-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/Dex1_finger_link_1.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.41176 0.41176 0.41176 1" />
+      </material>
+    </visual>
+    </link>
+  <link name="left_dex1_finger_link_2">
+    <inertial>
+      <origin xyz="0.073453 0.011173 -0.0086355" rpy="0 0 0" />
+      <mass value="0.086783" />
+      <inertia ixx="2.5583E-05" ixy="-5.1557E-07" ixz="6.3178E-07" iyy="1.4549E-05" iyz="7.8542E-08" izz="3.6013E-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/Dex1_finger_link_2.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.89804 0.91765 0.92941 1" />
+      </material>
+    </visual>
+    </link>
+  <joint name="left_base_joint" type="fixed">
+    <origin xyz="0.05 0 -0.031" rpy="0 -0 0" />
+    <parent link="left_wrist_yaw_link" />
+    <child link="left_dex1_base_link" />
+  </joint>
+  <joint name="left_dex1_finger_joint_1" type="prismatic">
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <parent link="left_dex1_base_link" />
+    <child link="left_dex1_finger_link_1" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-0.023" upper="0.0245" effort="20" velocity="0.2" />
+  </joint>
+  <joint name="left_dex1_finger_joint_2" type="prismatic">
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <parent link="left_dex1_base_link" />
+    <child link="left_dex1_finger_link_2" />
+    <axis xyz="0 1 0" />
+    <limit lower="-0.023" upper="0.0245" effort="20" velocity="0.2" />
+  </joint>
+  <link name="right_camera_mount">
+    <inertial>
+      <origin xyz="0.1370889713 3.14394074e-07 0.06748938945" rpy="0 0 0" />
+      <mass value="0.083" />
+      <inertia ixx="1.430717e-04" ixy="-6.316894e-11" ixz="-1.920360e-04" iyy="8.702351e-04" iyz="1.447994e-12" izz="7.623913e-04" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/urdf/meshes/camera_mount.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.13 0.13 0.14 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+    </link>
+  <joint name="right_camera_mount_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="0 -0 0" />
+    <parent link="right_dex1_base_link" />
+    <child link="right_camera_mount" />
+  </joint>
+  <link name="right_d405_body">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <mass value="0.06" />
+      <inertia ixx="1.146500e-05" ixy="0.000000e+00" ixz="0.000000e+00" iyy="1.146500e-05" iyz="0.000000e+00" izz="1.764000e-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+      <material name="">
+        <color rgba="0.75 0.76 0.78 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="/home/dishant/Documents/Mujoco_VS/hv1v2/sim/curobo/_speck.stl" /></geometry>
+    </collision>
+  </link>
+  <joint name="right_d405_body_joint" type="fixed">
+    <origin xyz="0.23968 0 0.079136" rpy="-2.478367538 -0 1.570796327" />
+    <parent link="right_dex1_base_link" />
+    <child link="right_d405_body" />
+  </joint>
+  <link name="right_hand_cam_optical" />
+  <joint name="right_hand_cam_optical_joint" type="fixed">
+    <origin xyz="0.2319842316 -0.00875 0.06928586558" rpy="-2.478367538 -0 1.570796327" />
+    <parent link="right_dex1_base_link" />
+    <child link="right_hand_cam_optical" />
+  </joint>
+  </robot>
